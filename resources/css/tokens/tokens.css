@@ -1,0 +1,159 @@
+/* ===========================================================================
+ * School Management System — Design tokens (Decore-inspired, three-layer)
+ *
+ * Layer 1 · PRIMITIVES (:root) — raw values.
+ * Layer 2 · SEMANTIC (.app-shell / .auth-shell) — purpose aliases.
+ * Layer 3 · COMPONENT (.app-shell / .auth-shell) — button / input / card /
+ *          badge / table / sidebar specs.
+ *
+ * The accent aliases to the school's own Theme Manager accent color
+ * (--school-accent, injected in app.blade.php) so admins can re-brand the
+ * whole workspace; the brass default matches the original aesthetic.
+ * =========================================================================== */
+
+:root {
+    /* --- Primitives --- */
+    --primitive-color-black: #000000;
+    --primitive-color-white: #ffffff;
+    --primitive-color-brass-300: #ead9b4;
+    --primitive-color-brass-400: #d4af7a;
+    --primitive-color-brass-500: #c19a63;
+    --primitive-color-brass-400-soft: rgba(212, 175, 122, 0.16);
+    --primitive-color-danger-400: #ef6a6a;
+    --primitive-color-danger-500: #d95050;
+    --primitive-color-success-400: #6fc79a;
+    --primitive-color-success-500: #52b083;
+    --primitive-color-warning-400: #e8c46a;
+    --primitive-color-info-400: #7fb2e8;
+
+    --primitive-color-white-a-01: rgba(255, 255, 255, 0.01);
+    --primitive-color-white-a-03: rgba(255, 255, 255, 0.03);
+    --primitive-color-white-a-04: rgba(255, 255, 255, 0.04);
+    --primitive-color-white-a-05: rgba(255, 255, 255, 0.05);
+    --primitive-color-white-a-06: rgba(255, 255, 255, 0.06);
+    --primitive-color-white-a-08: rgba(255, 255, 255, 0.08);
+    --primitive-color-white-a-10: rgba(255, 255, 255, 0.10);
+    --primitive-color-white-a-12: rgba(255, 255, 255, 0.12);
+    --primitive-color-white-a-15: rgba(255, 255, 255, 0.15);
+    --primitive-color-white-a-20: rgba(255, 255, 255, 0.20);
+    --primitive-color-white-a-22: rgba(255, 255, 255, 0.22);
+    --primitive-color-white-a-30: rgba(255, 255, 255, 0.30);
+    --primitive-color-white-a-35: rgba(255, 255, 255, 0.35);
+    --primitive-color-white-a-40: rgba(255, 255, 255, 0.40);
+    --primitive-color-white-a-45: rgba(255, 255, 255, 0.45);
+    --primitive-color-white-a-50: rgba(255, 255, 255, 0.50);
+    --primitive-color-white-a-55: rgba(255, 255, 255, 0.55);
+    --primitive-color-white-a-60: rgba(255, 255, 255, 0.60);
+    --primitive-color-white-a-70: rgba(255, 255, 255, 0.70);
+    --primitive-color-white-a-80: rgba(255, 255, 255, 0.80);
+    --primitive-color-white-a-85: rgba(255, 255, 255, 0.85);
+    --primitive-color-white-a-90: rgba(255, 255, 255, 0.90);
+    --primitive-color-black-a-50: rgba(0, 0, 0, 0.50);
+    --primitive-color-black-a-60: rgba(0, 0, 0, 0.60);
+
+    --primitive-radius-card: 1.25rem;
+    --primitive-radius-modal: 1.5rem;
+    --primitive-radius-control: 0.75rem;
+    --primitive-radius-pill: 9999px;
+
+    --primitive-shadow-glass: inset 0 1px 1px rgba(255, 255, 255, 0.10);
+    --primitive-shadow-glass-strong: 4px 4px 4px rgba(0, 0, 0, 0.05), inset 0 1px 1px rgba(255, 255, 255, 0.15);
+    --primitive-shadow-modal: 0 20px 60px rgba(0, 0, 0, 0.50);
+
+    --primitive-duration-fast: 150ms;
+    --primitive-duration-normal: 200ms;
+    --primitive-duration-slow: 300ms;
+
+    --primitive-font-family-heading: 'Instrument Serif', ui-serif, Georgia, serif;
+    --primitive-font-family-body: 'Barlow', ui-sans-serif, system-ui, sans-serif;
+    --primitive-font-family-arabic-heading: 'Amiri', 'Instrument Serif', serif;
+    --primitive-font-family-arabic-body: 'Noto Sans Arabic', 'Barlow', sans-serif;
+}
+
+/* --- Semantic + component (app shell only — the public Welcome page keeps
+     its own Securify light theme untouched) --- */
+.app-shell,
+.auth-shell {
+    color-scheme: dark;
+
+    --app-bg: var(--primitive-color-black);
+    --app-fg: var(--primitive-color-white-a-90);
+    --app-fg-soft: var(--primitive-color-white-a-70);
+    --app-fg-muted: var(--primitive-color-white-a-50);
+    --app-fg-faint: var(--primitive-color-white-a-35);
+
+    --app-accent: var(--school-accent, var(--primitive-color-brass-400));
+    /* Derived from the accent so any admin-chosen colour stays coherent. */
+    --app-accent-hover: color-mix(in srgb, var(--app-accent) 78%, white);
+    --app-accent-active: color-mix(in srgb, var(--app-accent) 78%, black);
+    --app-accent-soft: color-mix(in srgb, var(--app-accent) 16%, transparent);
+
+    --app-danger: var(--primitive-color-danger-400);
+    --app-success: var(--primitive-color-success-400);
+    --app-warning: var(--primitive-color-warning-400);
+    --app-info: var(--primitive-color-info-400);
+
+    --app-glass: var(--primitive-color-white-a-01);
+    --app-glass-strong: var(--primitive-color-white-a-04);
+    --app-surface: var(--primitive-color-white-a-04);
+    --app-hover: var(--primitive-color-white-a-05);
+    --app-border: var(--primitive-color-white-a-08);
+    --app-border-strong: var(--primitive-color-white-a-15);
+
+    --app-shadow-glass: var(--primitive-shadow-glass);
+    --app-shadow-glass-strong: var(--primitive-shadow-glass-strong);
+    --app-shadow-modal: var(--primitive-shadow-modal);
+
+    --app-radius-card: var(--primitive-radius-card);
+    --app-radius-pill: var(--primitive-radius-pill);
+
+    --app-font-heading: var(--primitive-font-family-heading);
+    --app-font-body: var(--primitive-font-family-body);
+
+    /* --- Component tokens --- */
+    --button-bg: var(--app-glass-strong);
+    --button-fg: var(--app-fg);
+    --button-hover-bg: var(--app-hover);
+    --button-radius: var(--app-radius-pill);
+
+    --input-bg: var(--primitive-color-white-a-04);
+    --input-fg: var(--app-fg);
+    --input-border: var(--primitive-color-white-a-10);
+    --input-hover-bg: var(--primitive-color-white-a-06);
+    --input-focus-border: var(--primitive-color-white-a-30);
+    --input-focus-ring: var(--primitive-color-white-a-10);
+    --input-placeholder: var(--app-fg-faint);
+    --input-radius: var(--primitive-radius-control);
+
+    /* Solid colors for the native dropdown popup: the browser paints the
+       open options list itself, and translucent tokens are invisible over a
+       light popup — these are deliberately opaque. */
+    --input-option-bg: #18181b;
+    --input-option-hover: #2f2f35;
+    --input-option-fg: #f4f4f5;
+
+    --card-bg: var(--app-glass);
+    --card-shadow: var(--app-shadow-glass);
+    --card-radius: var(--app-radius-card);
+
+    --badge-bg: var(--primitive-color-white-a-06);
+    --badge-fg: var(--app-fg-soft);
+    --badge-radius: var(--app-radius-pill);
+
+    --table-header-fg: var(--app-fg-muted);
+    --table-cell-fg: var(--primitive-color-white-a-80);
+    --table-row-border: var(--primitive-color-white-a-06);
+    --table-row-hover: var(--primitive-color-white-a-03);
+
+    --sidebar-bg: var(--primitive-color-black-a-60);
+    --sidebar-item-fg: var(--app-fg-soft);
+    --sidebar-item-active-bg: var(--primitive-color-white-a-06);
+    --sidebar-item-active-fg: var(--app-fg);
+    --sidebar-width: 16rem;
+}
+
+html[lang='ar'] .app-shell,
+html[lang='ar'] .auth-shell {
+    --app-font-heading: var(--primitive-font-family-arabic-heading);
+    --app-font-body: var(--primitive-font-family-arabic-body);
+}
