@@ -3,6 +3,7 @@ import InputError from '@/Components/InputError';
 import InputLabel from '@/Components/InputLabel';
 import TextInput from '@/Components/TextInput';
 import GuestLayout from '@/Layouts/GuestLayout';
+import Pill from '@/Components/ui/Pill';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { FormEventHandler } from 'react';
 import { PageProps } from '@/types';
@@ -35,7 +36,7 @@ export default function Login({
         <GuestLayout>
             <Head title="Log in" />
 
-            <h2 className="text-xl font-semibold tracking-tight">
+            <h2 className="text-2xl font-semibold tracking-tight">
                 Welcome back
             </h2>
             <p className="mt-1 text-sm text-[var(--app-fg-muted)]">
@@ -43,13 +44,13 @@ export default function Login({
             </p>
 
             {status && (
-                <div className="mt-4 rounded-lg border border-green-500/30 bg-green-500/10 px-4 py-3 text-sm text-green-600">
+                <div className="mt-4 rounded-lg border border-emerald-400/25 bg-emerald-400/8 px-4 py-3 text-sm text-emerald-200">
                     {status}
                 </div>
             )}
 
             {flashError && (
-                <div className="mt-4 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-600">
+                <div className="mt-4 rounded-lg border border-rose-400/25 bg-rose-400/8 px-4 py-3 text-sm text-rose-200">
                     {flashError}
                 </div>
             )}
@@ -115,13 +116,9 @@ export default function Login({
                     )}
                 </div>
 
-                <button
-                    type="submit"
-                    disabled={processing}
-                    className="mt-6 w-full rounded-full bg-indigo-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:ring-offset-transparent disabled:opacity-50"
-                >
+                <Pill type="submit" disabled={processing} className="mt-6 w-full">
                     {processing ? 'Signing in…' : 'Sign in'}
-                </button>
+                </Pill>
             </form>
         </GuestLayout>
     );

@@ -13,6 +13,8 @@ interface Settings {
     school_phone: string;
     school_email: string;
     school_address: string;
+    vat_registration_number: string;
+    vat_rate: string;
     meta_description: string;
     meta_keywords: string;
     primary_color: string;
@@ -61,6 +63,8 @@ export default function Edit({ settings, assetUrls }: EditProps) {
         school_phone: settings.school_phone ?? '',
         school_email: settings.school_email ?? '',
         school_address: settings.school_address ?? '',
+        vat_registration_number: settings.vat_registration_number ?? '',
+        vat_rate: settings.vat_rate ?? '15',
         meta_description: settings.meta_description ?? '',
         meta_keywords: settings.meta_keywords ?? '',
         primary_color: settings.primary_color ?? '#3b82f6',
@@ -279,6 +283,49 @@ export default function Edit({ settings, assetUrls }: EditProps) {
                                             className="mt-1 block w-full"
                                             placeholder="123 Education St, Riyadh"
                                         />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="mt-6">
+                                <h4 className="mb-3 text-sm font-semibold text-gray-700">
+                                    ZATCA E-Invoicing (QR on invoices)
+                                </h4>
+                                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                                    <div>
+                                        <InputLabel htmlFor="vat_registration_number" value="VAT Registration Number" />
+                                        <TextInput
+                                            id="vat_registration_number"
+                                            type="text"
+                                            value={data.vat_registration_number}
+                                            onChange={(e) =>
+                                                setData('vat_registration_number', e.target.value)
+                                            }
+                                            className="mt-1 block w-full"
+                                            placeholder="300000000000003"
+                                        />
+                                        <p className="mt-1 text-xs text-gray-500">
+                                            Leave empty to hide the QR code on invoices.
+                                        </p>
+                                    </div>
+                                    <div>
+                                        <InputLabel htmlFor="vat_rate" value="VAT Rate (%) — amount is VAT-inclusive" />
+                                        <TextInput
+                                            id="vat_rate"
+                                            type="number"
+                                            min={0}
+                                            max={100}
+                                            step="0.01"
+                                            value={data.vat_rate}
+                                            onChange={(e) =>
+                                                setData('vat_rate', e.target.value)
+                                            }
+                                            className="mt-1 block w-full"
+                                            placeholder="15"
+                                        />
+                                        <p className="mt-1 text-xs text-gray-500">
+                                            Type 0 for VAT-exempt (e.g. education services).
+                                        </p>
                                     </div>
                                 </div>
                             </div>

@@ -22,6 +22,17 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // e2e / build-mode override: when VITE_HOT_FILE is set, the Vite
+        // helper checks that path for a hot marker instead of public/hot.
+        // scripts/e2e-server.mjs points it at a path that never exists, so a
+        // stale public/hot left by an earlier `npm run dev` can never hijack
+        // the tests' asset URLs (they then use the production build).
+        $hotFile = env('VITE_HOT_FILE');
+
+        if (is_string($hotFile) && $hotFile !== '') {
+            Vite::useHotFile($hotFile);
+        }
+
         Vite::prefetch(concurrency: 3);
 
         // Expose the theme settings to the root view and the Blade error

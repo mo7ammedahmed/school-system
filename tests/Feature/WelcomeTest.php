@@ -71,9 +71,9 @@ class WelcomeTest extends TestCase
         $this->get(route('welcome'))
             ->assertOk()
             ->assertSee('Al Noor School', false)
+            ->assertSee('Light the', false)
+            ->assertSee('Path to', false)
             ->assertSee('Learning', false)
-            ->assertSee('Without', false)
-            ->assertSee('Limits', false)
             ->assertSee('+1', false);
     }
 

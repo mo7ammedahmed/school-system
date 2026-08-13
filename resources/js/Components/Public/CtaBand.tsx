@@ -13,14 +13,14 @@ export default function CtaBand({ theme }: { theme: ThemeSettings }) {
                 <Reveal className="grid items-end gap-10 lg:grid-cols-[1fr_auto]">
                     <div>
                         {theme.cta_eyebrow && (
-                            <p className="public-kicker text-[var(--public-ink)]/60">
-                                <span className="h-px w-8 bg-[var(--public-ink)]/40" aria-hidden="true" />
+                            <p className="public-kicker text-[var(--public-ink)]">
+                                <span className="h-px w-8 bg-black/40" aria-hidden="true" />
                                 {theme.cta_eyebrow}
                             </p>
                         )}
                         <h2 className="public-cta-title">{heading}</h2>
                         {theme.cta_body && (
-                            <p className="mt-5 max-w-2xl text-lg leading-relaxed text-[var(--public-ink)]/75">
+                            <p className="mt-5 max-w-2xl text-lg leading-relaxed text-[var(--public-ink)]">
                                 {theme.cta_body}
                             </p>
                         )}

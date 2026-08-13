@@ -104,6 +104,38 @@ class ThemeTest extends TestCase
         $this->assertSame('', Setting::get('school_address'));
     }
 
+    public function test_admin_can_save_zatca_e_invoicing_settings(): void
+    {
+        $this->actingAs($this->admin())
+            ->put(route('theme.update'), $this->basePayload() + [
+                'vat_registration_number' => '300000000000003',
+                'vat_rate' => '15',
+            ])
+            ->assertRedirect(route('theme.edit'));
+
+        $this->assertSame('300000000000003', Setting::get('vat_registration_number'));
+        $this->assertSame('15', Setting::get('vat_rate'));
+    }
+
+    public function test_empty_vat_rate_keeps_the_previous_value(): void
+    {
+        Setting::set('vat_rate', '0');
+
+        $this->actingAs($this->admin())
+            ->put(route('theme.update'), $this->basePayload() + ['vat_rate' => ''])
+            ->assertRedirect(route('theme.edit'));
+
+        // An untouched rate must not silently flip from 0 back to the default.
+        $this->assertSame('0', Setting::get('vat_rate'));
+    }
+
+    public function test_theme_update_rejects_out_of_range_vat_rate(): void
+    {
+        $this->actingAs($this->admin())
+            ->put(route('theme.update'), $this->basePayload() + ['vat_rate' => '150'])
+            ->assertSessionHasErrors('vat_rate');
+    }
+
     public function test_theme_update_rejects_invalid_school_email(): void
     {
         $this->actingAs($this->admin())
@@ -130,7 +162,7 @@ class ThemeTest extends TestCase
         $this->get('/')
             ->assertOk()
             ->assertSee('--color-primary: #3b82f6', false)
-            ->assertSee("--font-primary: 'Readex Pro'", false);
+            ->assertSee("--font-primary: 'Manrope'", false);
     }
 
     public function test_replacing_upload_deletes_the_previous_file(): void

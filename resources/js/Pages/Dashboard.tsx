@@ -1,3 +1,4 @@
+import DataCard, { DataCardTone } from '@/Components/ui/DataCard';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { PageProps } from '@/types';
@@ -23,6 +24,23 @@ interface ChildCard {
     average_percent: number | null;
     outstanding_amount: number;
     quizzes_available: number;
+    upcoming_exams: UpcomingExam[];
+}
+
+interface TodayClass {
+    subject_name: string;
+    class_name: string;
+    period: number | null;
+    room: string | null;
+}
+
+interface UpcomingExam {
+    id: number;
+    title: string;
+    subject_name: string;
+    exam_date: string | null;
+    start_time: string | null;
+    room: string | null;
 }
 
 interface AnnouncementItem {
@@ -65,13 +83,33 @@ interface PdplState {
     total: number;
 }
 
+interface AuditEventItem {
+    user_name: string;
+    event: string;
+    description: string;
+    created_at: string | null;
+}
+
+interface WebhookStatus {
+    ok: number;
+    failed: number;
+    recent: Array<{
+        provider: string;
+        status: string;
+        invoice_number: string | null;
+        created_at: string | null;
+    }>;
+}
+
 interface DashboardProps {
     role: string;
     semester_name?: string | null;
     announcements: AnnouncementItem[];
+    hijri_today?: string | null;
     pdpl?: PdplState;
     stats: Stat[];
     academic?: AcademicSnapshot;
+    today_classes?: TodayClass[];
     bars?: {
         invoice_statuses?: Bar[];
         class_sizes?: Bar[];
@@ -80,15 +118,17 @@ interface DashboardProps {
     };
     cards?: ChildCard[];
     finance?: { overdue: string; overdue_amount: number };
+    audit_events?: AuditEventItem[];
+    webhooks?: WebhookStatus;
 }
 
-const toneColor: Record<string, string> = {
-    indigo: 'var(--app-accent)',
-    emerald: 'var(--app-success)',
-    amber: 'var(--app-warning)',
-    sky: 'var(--app-info)',
-    rose: 'var(--app-danger)',
-    teal: 'var(--app-info)',
+const statTone: Record<string, DataCardTone> = {
+    emerald: 'ok',
+    amber: 'warn',
+    rose: 'danger',
+    indigo: 'accent',
+    sky: 'accent',
+    teal: 'accent',
 };
 
 const roleLabel: Record<string, string> = {
@@ -287,8 +327,11 @@ function BarChart({ title, items }: { title: string; items: Bar[] }) {
         <div className="liquid-glass rounded-[1.25rem] p-6">
             <h2 className="text-base font-semibold text-white/90">{title}</h2>
             <div className="mt-4 space-y-3">
-                {items.map((item) => (
-                    <div key={item.label}>
+                {/* Labels are not guaranteed unique across sources (a teacher's
+                    subject averages can repeat a subject per class), so key by
+                    position to avoid duplicate-key warnings. */}
+                {items.map((item, i) => (
+                    <div key={i}>
                         <div className="flex items-center justify-between text-xs text-white/60">
                             <span className="font-medium">{item.label}</span>
                             <span className="tabular-nums">{item.value}</span>
@@ -445,16 +488,267 @@ function SchoolOperations() {
     );
 }
 
+const eventTone: Record<string, string> = {
+    created: 'var(--app-ok)',
+    updated: 'var(--app-accent)',
+    paid: 'var(--app-ok)',
+    deleted: 'var(--app-danger)',
+};
+
+function ActivityPanel({ events }: { events: AuditEventItem[] }) {
+    return (
+        <section aria-labelledby="activity-panel-title" className="liquid-glass rounded-[1.25rem]">
+            <div className="flex items-center justify-between gap-3 border-b border-white/8 px-6 py-4">
+                <div className="flex items-center gap-2">
+                    <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[var(--app-accent)]" />
+                    <h2 id="activity-panel-title" className="text-sm font-semibold uppercase tracking-[0.14em] text-white/60">
+                        Recent activity
+                    </h2>
+                </div>
+                <Link
+                    href={route('audit-logs.index')}
+                    className="text-xs font-medium text-[var(--app-accent)] hover:text-[var(--app-accent-hover)]"
+                >
+                    View audit log
+                </Link>
+            </div>
+            <ul className="max-h-80 divide-y divide-white/6 overflow-y-auto overscroll-contain">
+                {events.map((event, index) => {
+                    const color = eventTone[event.event] ?? 'var(--app-fg-soft)';
+
+                    return (
+                        <li key={index} className="flex items-start gap-3 px-6 py-3.5">
+                            <span
+                                aria-hidden="true"
+                                className="mt-1.5 h-2 w-2 shrink-0 rounded-full"
+                                style={{ backgroundColor: color }}
+                            />
+                            <div className="min-w-0 flex-1">
+                                <p className="truncate text-sm text-white/85">{event.description}</p>
+                                <p className="mt-0.5 text-xs text-white/40">
+                                    {event.user_name} · {event.created_at ?? '—'}
+                                </p>
+                            </div>
+                            <span
+                                className="shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest"
+                                style={{ backgroundColor: 'color-mix(in srgb, ' + color + ' 14%, transparent)', color }}
+                            >
+                                {event.event}
+                            </span>
+                        </li>
+                    );
+                })}
+            </ul>
+        </section>
+    );
+}
+
+function WebhookPanel({ webhooks }: { webhooks: WebhookStatus }) {
+    return (
+        <section aria-labelledby="webhooks-panel-title" className="liquid-glass rounded-[1.25rem]">
+            <div className="flex items-center justify-between gap-3 border-b border-white/8 px-6 py-4">
+                <div className="flex items-center gap-2">
+                    <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[var(--app-ok)]" />
+                    <h2 id="webhooks-panel-title" className="text-sm font-semibold uppercase tracking-[0.14em] text-white/60">
+                        Payment webhooks
+                    </h2>
+                </div>
+                <Link
+                    href={route('gateway.edit')}
+                    className="text-xs font-medium text-[var(--app-accent)] hover:text-[var(--app-accent-hover)]"
+                >
+                    Gateway status
+                </Link>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 border-b border-white/8 px-6 py-4">
+                <div className="rounded-xl border border-white/8 bg-white/3 p-3">
+                    <p className="text-lg font-bold tabular-nums" style={{ color: 'var(--app-ok)' }}>
+                        {webhooks.ok}
+                    </p>
+                    <p className="mt-0.5 text-[11px] uppercase tracking-widest text-white/45">Delivered</p>
+                </div>
+                <div className="rounded-xl border border-white/8 bg-white/3 p-3">
+                    <p className="text-lg font-bold tabular-nums" style={{ color: 'var(--app-danger)' }}>
+                        {webhooks.failed}
+                    </p>
+                    <p className="mt-0.5 text-[11px] uppercase tracking-widest text-white/45">Failed / flagged</p>
+                </div>
+            </div>
+
+            <ul className="divide-y divide-white/6">
+                {webhooks.recent.length === 0 && (
+                    <li className="px-6 py-5 text-sm text-white/45">
+                        No gateway deliveries yet — webhooks will appear here once payments flow.
+                    </li>
+                )}
+                {webhooks.recent.map((delivery, index) => (
+                    <li key={index} className="flex items-center gap-3 px-6 py-3">
+                        <span
+                            aria-hidden="true"
+                            className={`h-2 w-2 shrink-0 rounded-full ${
+                                delivery.status === 'ok' ? 'bg-[var(--app-ok)]' : 'bg-[var(--app-danger)]'
+                            }`}
+                        />
+                        <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm capitalize text-white/85">
+                                {delivery.provider}
+                                {delivery.invoice_number ? ` · ${delivery.invoice_number}` : ''}
+                            </span>
+                            <span className="block text-xs text-white/40">{delivery.created_at ?? '—'}</span>
+                        </span>
+                        <span
+                            className="shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest"
+                            style={{
+                                backgroundColor:
+                                    'color-mix(in srgb, ' +
+                                    (delivery.status === 'ok' ? 'var(--app-ok)' : 'var(--app-danger)') +
+                                    ' 14%, transparent)',
+                                color:
+                                    delivery.status === 'ok' ? 'var(--app-ok)' : 'var(--app-danger)',
+                            }}
+                        >
+                            {delivery.status}
+                        </span>
+                    </li>
+                ))}
+            </ul>
+        </section>
+    );
+}
+
+function TodayClassesPanel({ classes }: { classes: TodayClass[] }) {
+    return (
+        <section
+            aria-labelledby="today-classes-title"
+            className="liquid-glass rounded-[1.25rem] p-6"
+        >
+            <div className="flex items-center gap-2">
+                <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[var(--app-accent)]" />
+                <h2
+                    id="today-classes-title"
+                    className="text-sm font-semibold uppercase tracking-[0.14em] text-white/60"
+                >
+                    Today&rsquo;s classes
+                </h2>
+                <Link
+                    href={route('timetable.my')}
+                    className="ms-auto text-xs font-medium text-[var(--app-accent)] hover:text-[var(--app-accent-hover)]"
+                >
+                    Full timetable
+                </Link>
+            </div>
+            {classes.length === 0 ? (
+                <p className="mt-4 text-sm text-white/45">
+                    No classes scheduled today — enjoy the break.
+                </p>
+            ) : (
+                <ol className="mt-4 grid gap-2 sm:grid-cols-2">
+                    {classes.map((entry, index) => (
+                        <li
+                            key={index}
+                            className="flex items-center gap-3 rounded-xl border border-white/8 bg-white/3 px-4 py-3"
+                        >
+                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/5 text-xs font-bold tabular-nums text-[var(--app-accent)]">
+                                {entry.period ? `P${entry.period}` : '—'}
+                            </span>
+                            <span className="min-w-0 flex-1">
+                                <span className="block truncate text-sm font-medium text-white/90">
+                                    {entry.subject_name}
+                                </span>
+                                <span className="block text-xs text-white/40">
+                                    {entry.class_name}
+                                    {entry.room ? ` · ${entry.room}` : ''}
+                                </span>
+                            </span>
+                        </li>
+                    ))}
+                </ol>
+            )}
+        </section>
+    );
+}
+
+function ChildCardView({ card }: { card: ChildCard }) {
+    return (
+        <article className="liquid-glass rounded-[1.25rem] p-6">
+            <div className="flex items-center justify-between gap-4">
+                <div className="min-w-0">
+                    <p className="truncate text-base font-semibold text-white">
+                        {card.student_name}
+                    </p>
+                    <p className="truncate text-xs text-white/40">
+                        {card.student_number} · {card.class_name}
+                    </p>
+                </div>
+                <div className="shrink-0 text-right">
+                    <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-white/40">
+                        Average
+                    </p>
+                    <p
+                        className="text-2xl font-semibold"
+                        style={{ color: 'var(--app-accent)' }}
+                    >
+                        {card.average_percent !== null
+                            ? `${card.average_percent}%`
+                            : '—'}
+                    </p>
+                </div>
+            </div>
+
+            <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <DataCard label="Attendance" value={`${card.attendance_rate}%`} tone="ok" />
+                <DataCard
+                    label="Outstanding"
+                    value={`${card.outstanding_amount.toLocaleString()} SAR`}
+                    tone={card.outstanding_amount > 0 ? 'warn' : 'ok'}
+                />
+                <DataCard label="Quizzes open" value={card.quizzes_available} tone="accent" />
+                <DataCard label="Exams upcoming" value={card.upcoming_exams.length} tone="accent" />
+            </div>
+
+            {card.upcoming_exams.length > 0 && (
+                <div className="mt-5 border-t border-white/8 pt-4">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/40">
+                        Upcoming exams
+                    </p>
+                    <ul className="mt-2 divide-y divide-white/6">
+                        {card.upcoming_exams.map((exam) => (
+                            <li key={exam.id} className="flex items-center gap-3 py-2">
+                                <span className="shrink-0 rounded-md border border-white/10 bg-white/5 px-2 py-1 text-[11px] font-medium tabular-nums text-white/60">
+                                    {exam.exam_date ? fmtDate(exam.exam_date) : '—'}
+                                </span>
+                                <span className="min-w-0 flex-1 truncate text-sm text-white/85">
+                                    {exam.subject_name}
+                                    <span className="text-white/40"> — {exam.title}</span>
+                                </span>
+                                <span className="shrink-0 text-xs text-white/40">
+                                    {exam.start_time ?? ''}
+                                    {exam.room ? ` · ${exam.room}` : ''}
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            )}
+        </article>
+    );
+}
+
 export default function Dashboard({
     role,
     semester_name,
     announcements,
     pdpl,
+    hijri_today,
     stats,
     academic,
+    today_classes,
     bars,
     cards,
     finance,
+    audit_events,
+    webhooks,
 }: DashboardProps) {
     const { auth } = usePage<PageProps>().props;
     const user = auth.user;
@@ -493,7 +787,12 @@ export default function Dashboard({
                                 day: 'numeric',
                             })}
                         </time>
-                        <p className="mt-1 font-[var(--app-font-heading)] text-3xl italic tracking-[-0.02em] text-white sm:text-4xl">
+                        {hijri_today && (
+                            <p className="mt-1 text-[11px] font-medium tracking-[0.14em] text-white/30">
+                                {hijri_today}
+                            </p>
+                        )}
+                        <p className="mt-1 font-[var(--app-font-heading)] text-3xl font-semibold tracking-[-0.02em] text-white sm:text-4xl">
                             Welcome back, {user.name.split(' ')[0]}
                         </p>
                     </div>
@@ -528,6 +827,13 @@ export default function Dashboard({
                 )}
 
                 {role === 'admin' && <SchoolOperations />}
+
+                {role === 'admin' && audit_events && webhooks && (
+                    <section className="grid gap-4 lg:grid-cols-2">
+                        <ActivityPanel events={audit_events} />
+                        <WebhookPanel webhooks={webhooks} />
+                    </section>
+                )}
 
                 {announcements.length > 0 && (
                     <section className="liquid-glass rounded-[1.25rem]">
@@ -586,33 +892,20 @@ export default function Dashboard({
                         </div>
 
                         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
-                            {stats.map((stat) => {
-                                const color = toneColor[stat.tone] ?? 'var(--app-fg)';
-
-                                return (
-                                    <article
-                                        key={stat.label}
-                                        className="metric-card min-h-28 p-4 sm:min-h-32 sm:p-5"
-                                    >
-                                        <span
-                                            aria-hidden="true"
-                                            className="block h-0.5 w-8 rounded-full"
-                                            style={{ backgroundColor: color }}
-                                        />
-                                        <p className="mt-4 text-[10px] font-semibold uppercase tracking-[0.15em] text-white/40 sm:text-[11px]">
-                                            {stat.label}
-                                        </p>
-                                        <p
-                                            className="mt-1.5 break-words text-xl font-semibold tabular-nums sm:text-2xl"
-                                            style={{ color }}
-                                        >
-                                            {stat.value}
-                                        </p>
-                                    </article>
-                                );
-                            })}
+                            {stats.map((stat) => (
+                                <DataCard
+                                    key={stat.label}
+                                    label={stat.label}
+                                    value={stat.value}
+                                    tone={statTone[stat.tone] ?? 'accent'}
+                                />
+                            ))}
                         </div>
                     </section>
+                )}
+
+                {role === 'teacher' && today_classes && (
+                    <TodayClassesPanel classes={today_classes} />
                 )}
 
                 {bars && (
@@ -680,66 +973,28 @@ export default function Dashboard({
                 )}
 
                 {cards && cards.length > 0 && (
-                    <section className="grid gap-4 lg:grid-cols-2">
-                        {cards.map((card) => (
-                            <div
-                                key={card.student_number}
-                                className="liquid-glass rounded-[1.25rem] p-6"
-                            >
-                                <div className="flex items-center justify-between gap-4">
-                                    <div className="min-w-0">
-                                        <p className="truncate text-base font-semibold text-white">
-                                            {card.student_name}
-                                        </p>
-                                        <p className="truncate text-xs text-white/40">
-                                            {card.student_number} · {card.class_name}
-                                        </p>
-                                    </div>
-                                    <div className="shrink-0 text-right">
-                                        <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-white/40">
-                                            Average
-                                        </p>
-                                        <p
-                                            className="text-2xl font-semibold"
-                                            style={{ color: 'var(--app-accent)' }}
-                                        >
-                                            {card.average_percent !== null
-                                                ? `${card.average_percent}%`
-                                                : '—'}
-                                        </p>
-                                    </div>
-                                </div>
-                                <div className="mt-4 grid grid-cols-3 gap-3 text-center">
-                                    <div className="rounded-xl border border-white/8 bg-white/3 p-3">
-                                        <p
-                                            className="text-lg font-semibold"
-                                            style={{ color: 'var(--app-success)' }}
-                                        >
-                                            {card.attendance_rate}%
-                                        </p>
-                                        <p className="text-[11px] text-white/45">Attendance</p>
-                                    </div>
-                                    <div className="rounded-xl border border-white/8 bg-white/3 p-3">
-                                        <p
-                                            className="text-lg font-semibold"
-                                            style={{ color: 'var(--app-warning)' }}
-                                        >
-                                            {card.outstanding_amount.toLocaleString()} SAR
-                                        </p>
-                                        <p className="text-[11px] text-white/45">Outstanding</p>
-                                    </div>
-                                    <div className="rounded-xl border border-white/8 bg-white/3 p-3">
-                                        <p
-                                            className="text-lg font-semibold"
-                                            style={{ color: 'var(--app-info)' }}
-                                        >
-                                            {card.quizzes_available}
-                                        </p>
-                                        <p className="text-[11px] text-white/45">Quizzes open</p>
-                                    </div>
-                                </div>
+                    <section aria-labelledby="children-title">
+                        <div className="mb-4 flex items-end justify-between gap-4">
+                            <div>
+                                <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--app-accent)]">
+                                    {role === 'parent' ? 'Linked students' : 'Your academics'}
+                                </p>
+                                <h2 id="children-title" className="mt-1 text-2xl text-white">
+                                    {role === 'parent' ? 'Your children' : 'Your progress'}
+                                </h2>
                             </div>
-                        ))}
+                            {role === 'parent' && cards.length > 1 && (
+                                <p className="hidden max-w-sm text-end text-xs leading-5 text-white/35 md:block">
+                                    One card per linked student — switch between them by scrolling.
+                                </p>
+                            )}
+                        </div>
+
+                        <div className="grid gap-4 lg:grid-cols-2">
+                            {cards.map((card) => (
+                                <ChildCardView key={card.student_number} card={card} />
+                            ))}
+                        </div>
                     </section>
                 )}
 

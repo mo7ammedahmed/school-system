@@ -20,10 +20,10 @@ The system covers the full school operations loop for a small team:
 |---|---|
 | **Students & Guardians** | Enrollment, student records, guardian (parent) linking, transfer/status lifecycle, national-ID handling |
 | **Academic setup** | Academic years & semesters, classes, subjects, class–subject–teacher assignments, timetables |
-| **Attendance** | Daily per-class registers, bulk save, per-student summaries and rates for students/parents |
+| **Attendance** | Per-class registers (whole-day or per timetable period), bulk save, per-student summaries and rates for students/parents |
 | **Grades & exams** | Grade books per course, exams with results & reminders, printed report cards (mPDF) |
 | **Finance** | Fee plans, invoices, offline & online payments, invoice PDFs, ledger export |
-| **Communication** | Staff messaging (channels + direct), announcements, in-app notification bell, public-site contact leads |
+| **Communication** | Staff messaging (channels + direct), announcements, in-app notification bell, SMS parent alerts (Unifonic/Taqnyat) with a delivery log, public-site contact leads |
 | **Learning** | Course materials library, quizzes with attempts and auto/teacher grading |
 | **Public site** | Fully bilingual marketing site (EN / عربي, RTL), enrollment leads, theme & content manager |
 | **Compliance** | Role-based access, 2FA, encrypted national IDs, PDPL toggle + stored-ID banner, server-side audit log |
@@ -73,7 +73,7 @@ verification (see §5).
 | PDF | `mpdf/mpdf` (invoices, attendance, grades, report cards, audit log) |
 | Routing (front) | `tightenco/ziggy` typed route helper |
 | Payments | PayTabs · Moyasar · Stripe (server-to-server + webhooks) |
-| Notifications | In-app database notifications + bell (mail configured via Laravel) |
+| Notifications | In-app database notifications + bell · SMS via Unifonic/Taqnyat (log provider by default, delivery log in `sms_deliveries`) · automatic parent alerts |
 | Quality | PHPUnit feature/unit suite · Laravel Pint · TypeScript/Vite production build · GitHub Actions |
 
 ---
@@ -139,10 +139,29 @@ sees classes they teach; a student only sees their own records).
 - The **public site** is fully bilingual: EN / عربي switcher, dynamic
   `dir="rtl"` + fonts, every marketing field stored in both languages and
   edited from the dashboard.
+- **Cinematic design system** (see `resources/css/tokens/`, `resources/js/Components/ui/`
+  and the tokens layer in `resources/css/app.css`): a warm-black stage with a
+  warm-gold "Noor" accent, Manrope + IBM Plex Sans Arabic on one font stack,
+  a viewport-locked `--u/--h` unit engine, a sticky pill navbar that pins
+  to the top of the viewport without pushing the hero, pill CTAs, and shared
+  primitives (`Pill`, `GhostLink`, `BrandMark`, `NavHeader`,
+  `VideoPlate`, `DataCard`, `EntranceAnim`, `LocaleSwitcher`). RTL is handled
+  at the primitive level with logical properties and `rtl:` variants so every
+  page mirrors without per-page flips.
+- The **dashboard shell** follows the same design system: a 240u sidebar
+  (icon-only rail on tablet), a 64u top bar, warm-black canvas, Manrope
+  headings, and DataCard KPI surfaces with hairline borders and functional
+  tones (`--ok`/`--warn`/`--danger`).  Every role home inherits it: the admin
+  gets KPI cards plus audit/webhook panels, the teacher a live “Today’s
+  classes” strip from the timetable, student/parent per-child DataCards with
+  an upcoming-exams list, and the accountant the finance KPI row. The auth
+  pages (§7.2) use the same shell: BrandMark + wordmark on the warm stage,
+  centered glass card, and white-pill CTAs.
 - The **admin UI** is English; Arabic-facing documents (invoices, report
   cards) render Arabic correctly through mPDF's OTL support.
-- Not yet implemented from the design doc: a **Hijri calendar** view
-  alongside the Gregorian one (see §9).
+- **Hijri calendar** (Umm al-Qura) shows alongside Gregorian dates on the
+  dashboard, the invoice document (web + PDF) and attendance screens,
+  computed server-side through PHP intl (`App\Support\Hijri`).
 
 ---
 
@@ -154,9 +173,13 @@ sees classes they teach; a student only sees their own records).
   notifications.
 - Announcements and a public contact/lead form (lead notifications to the
   admissions team).
-- Not yet implemented from the design doc: **SMS delivery (Unifonic /
-  Taqnyat)** and automatic parent alerts on absence / new grade / new invoice
-  (see §9).
+- **SMS delivery** via Unifonic or Taqnyat behind a provider interface
+  (`config/sms.php`, `SMS_PROVIDER=log` by default so nothing is sent until
+  credentials are configured); every attempt is recorded in the
+  `sms_deliveries` delivery log with delivered/failed status.
+- **Automatic parent alerts** — absence, grade posted, invoice issued and
+  published announcements reach the parent's bell **and** their linked
+  guardian phone by SMS (`App\Services\ParentAlerts`).
 
 ---
 
@@ -166,20 +189,21 @@ sees classes they teach; a student only sees their own records).
 attendance/timetable, grades/exams/report cards, fees/payments, communication
 & dashboards) plus compliance extras (2FA, PDPL, audit, webhooks).
 
+**Implemented since:** SMS notifications (Unifonic/Taqnyat, delivery log),
+automatic parent alerts (absence / grade / invoice / announcement),
+per-period attendance (whole-day or per timetable period) and a Hijri
+(Umm al-Qura) calendar alongside Gregorian dates, plus ZATCA-compliant
+e-invoicing QR codes on invoices.
+
 **Open gaps / optional per the design:**
-1. **SMS notifications** (Unifonic/Taqnyat) with a delivery log — email is
-   configured; SMS is not.
-2. **Automatic parent notifications** on absence, grade posted, invoice
-   issued, new announcement.
-3. **Hijri calendar** alongside the Gregorian dates.
-4. **Per-class-period attendance** (attendance is currently daily).
-5. Optional modules: **library, school transport, HR/payroll**.
-6. **ZATCA-compliant e-invoicing** — flagged as a decision point in the
-   design; not built.
+1. Optional modules: **library, school transport, HR/payroll**.
+2. ZATCA **Phase 2** (signed XML e-invoices for larger suppliers) — Phase 1
+   QR codes are built.
 
 **Design decisions made:** single-school (multi-tenant deferred); responsive
 web only (no mobile app yet); e-payment included from the start; ZATCA
-pending the school's requirement.
+Phase 1 QR e-invoicing included; SMS defaults to a logging provider until
+real Unifonic/Taqnyat credentials are configured.
 
 ---
 
@@ -204,8 +228,15 @@ Testing & checks:
 php artisan test                  # feature/unit suite
 ./vendor/bin/pint --test          # code style
 npx tsc --noEmit                  # TypeScript
-npm run test:e2e                  # dark-theme smoke test (Playwright — needs the
-                                  # app running with a seeded DB; `npx playwright install chromium` once)
+npm run test:e2e                  # self-contained Playwright suite: builds assets, spins up a
+                                  # dedicated server on :8017 with a fresh SQLite database, runs
+                                  # the dark-theme / public-site / school-operations specs
+                                  # (`npx playwright install chromium` once). The server is
+                                  # spawned via `php -S` directly (not `artisan serve`), because
+                                  # on Windows Laravel strips non-allowlisted env vars from the
+                                  # serve child — the direct spawn keeps DB_CONNECTION=sqlite,
+                                  # DB_DATABASE and VITE_HOT_FILE intact so the app never reads
+                                  # or writes the developer's MySQL database.
 ```
 
 GitHub Actions runs the formatting check, PHP suite, and production frontend

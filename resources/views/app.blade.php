@@ -29,21 +29,21 @@
             @endif
         @endif
 
-        <!-- Fonts -->
+        <!-- Fonts — the cinematic design system uses one stack for both
+             scripts: Manrope (UI/display) + IBM Plex Sans Arabic. -->
         <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=Readex+Pro:300,400,500,600,700&display=swap" rel="stylesheet" />
-        <link href="https://fonts.bunny.net/css?family=instrument-serif:ital@1|barlow:400,500,600,700|noto-sans-arabic:400,500,600,700|amiri:400,700&display=swap" rel="stylesheet" />
-        <link href="https://fonts.bunny.net/css?family=eb-garamond:400,500,600,700|crimson-text:400,600,700&display=swap" rel="stylesheet" />
+        <link href="https://fonts.bunny.net/css?family=Manrope:400,500,600,700,800&display=swap" rel="stylesheet" />
+        <link href="https://fonts.bunny.net/css?family=IBM+Plex+Sans+Arabic:400,500,600,700&display=swap" rel="stylesheet" />
 
         <!-- Theme (injected from site_settings) -->
         <style>
             :root {
                 --color-primary: {{ $theme['primary_color'] ?? '#3b82f6' }};
                 --color-secondary: {{ $theme['secondary_color'] ?? '#10b981' }};
-                --color-accent: {{ $theme['accent_color'] ?? '#f59e0b' }};
-                --font-primary: 'Readex Pro', system-ui, -apple-system, sans-serif;
-                /* The workspace shell's brand accent (falls back to brass). */
-                --school-accent: {{ $theme['accent_color'] ?? '#d4af7a' }};
+                --color-accent: {{ $theme['accent_color'] ?? '#d9b463' }};
+                --font-primary: 'Manrope', 'IBM Plex Sans Arabic', system-ui, -apple-system, sans-serif;
+                /* The workspace shell's brand accent (falls back to warm gold). */
+                --school-accent: {{ $theme['accent_color'] ?? '#d9b463' }};
             }
         </style>
 

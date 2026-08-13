@@ -3,11 +3,12 @@
 namespace App\Models;
 
 use App\Observers\AuditObserver;
+use App\Observers\GradeAlertObserver;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[ObservedBy(AuditObserver::class)]
+#[ObservedBy([AuditObserver::class, GradeAlertObserver::class])]
 class Grade extends Model
 {
     protected $fillable = [

@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\AcademicYear;
 use App\Models\Announcement;
 use App\Models\Attendance;
+use App\Models\AuditLog;
 use App\Models\ClassSubject;
 use App\Models\Enrollment;
+use App\Models\Exam;
 use App\Models\Grade;
 use App\Models\Invoice;
 use App\Models\Lead;
@@ -16,6 +18,9 @@ use App\Models\SchoolClass;
 use App\Models\Semester;
 use App\Models\Student;
 use App\Models\Teacher;
+use App\Models\TimetableEntry;
+use App\Models\WebhookDelivery;
+use App\Support\Hijri;
 use App\Support\Privacy;
 use App\Support\ResolvesVisibleStudents;
 use Illuminate\Database\Eloquent\Builder;
@@ -40,6 +45,8 @@ class DashboardController extends Controller
             'role' => $role,
             'semester_name' => $semester?->name,
             'announcements' => $this->announcements($user),
+            // Umm al-Qura date alongside the Gregorian header date.
+            'hijri_today' => Hijri::format(today()),
         ];
 
         $payload = match ($role) {
@@ -126,6 +133,34 @@ class DashboardController extends Controller
                 'collection_enabled' => Privacy::nationalIdCollectionEnabled(),
                 ...Privacy::storedNationalIds(),
             ],
+            // Design-system §8.2 two-column strip: recent audit activity and
+            // payment webhook delivery health.
+            'audit_events' => AuditLog::query()
+                ->latest()
+                ->limit(8)
+                ->get()
+                ->map(fn (AuditLog $log) => [
+                    'user_name' => $log->user_name ?? 'System',
+                    'event' => $log->event,
+                    'description' => $log->description,
+                    'created_at' => $log->created_at?->diffForHumans(),
+                ])
+                ->all(),
+            'webhooks' => [
+                'ok' => WebhookDelivery::where('status', 'ok')->count(),
+                'failed' => WebhookDelivery::where('status', '!=', 'ok')->count(),
+                'recent' => WebhookDelivery::query()
+                    ->latest()
+                    ->limit(6)
+                    ->get()
+                    ->map(fn (WebhookDelivery $delivery) => [
+                        'provider' => $delivery->provider,
+                        'status' => $delivery->status,
+                        'invoice_number' => $delivery->invoice_number,
+                        'created_at' => $delivery->created_at?->diffForHumans(),
+                    ])
+                    ->all(),
+            ],
         ];
     }
 
@@ -208,19 +243,38 @@ class DashboardController extends Controller
         $subjectAverages = Grade::query()
             ->whereIn('class_subject_id', $courseIds)
             ->when($semester, fn (Builder $q) => $q->where('semester_id', $semester->id))
-            ->with('classSubject.subject:id,name')
+            ->with('classSubject.subject:id,name', 'classSubject.schoolClass:id,name')
             ->get()
             ->groupBy('class_subject_id')
             ->map(function ($grades) {
                 $first = $grades->first();
+                $subject = $first?->classSubject?->subject?->name ?? '—';
+                $class = $first?->classSubject?->schoolClass?->name;
 
+                // A teacher can run the same subject in several classes, so
+                // the class name keeps each bar distinct (and chart keys unique).
                 return [
-                    'label' => $first?->classSubject?->subject?->name ?? '—',
+                    'label' => $class ? $subject.' · '.$class : $subject,
                     'value' => round($grades->avg(fn (Grade $g) => $g->percentage()), 1),
                 ];
             })
             ->sortByDesc('value')
             ->values()
+            ->all();
+
+        $todayClasses = TimetableEntry::query()
+            ->with('schoolClass:id,name', 'classSubject.subject:id,name')
+            ->where('day_of_week', today()->dayOfWeek)
+            ->whereIn('class_subject_id', $courseIds->all() ?: [0])
+            ->when($semester, fn (Builder $q) => $q->where('semester_id', $semester->id))
+            ->orderBy('period')
+            ->get()
+            ->map(fn (TimetableEntry $entry) => [
+                'subject_name' => $entry->classSubject?->subject?->name ?? '—',
+                'class_name' => $entry->schoolClass?->name ?? '—',
+                'period' => $entry->period,
+                'room' => $entry->room,
+            ])
             ->all();
 
         return [
@@ -231,6 +285,9 @@ class DashboardController extends Controller
                 ['label' => 'Awaiting grading', 'value' => QuizAttempt::whereIn('quiz_id', $quizIds)->where('status', 'submitted')->count(), 'tone' => 'rose'],
                 ['label' => 'Attendance today', 'value' => $today->sum(), 'tone' => 'sky'],
             ],
+            // Design-system §7.4 — the teacher's "today" strip: the live
+            // timetable for today's day-of-week, scoped to this teacher.
+            'today_classes' => $todayClasses,
             'bars' => [
                 'subject_averages' => $subjectAverages,
                 'attendance_today' => collect(['present', 'late', 'absent', 'excused'])
@@ -252,6 +309,7 @@ class DashboardController extends Controller
             ->map(function (Student $student) use ($semester) {
                 $attendance = $this->attendanceFor($student, $semester);
                 $class = $student->enrollments()->where('status', 'active')->latest('id')->first()?->schoolClass?->name;
+                $classIds = $student->enrolledClassIds();
 
                 return [
                     'student_name' => $student->full_name,
@@ -265,8 +323,27 @@ class DashboardController extends Controller
                         ->whereIn('status', [Invoice::STATUS_PENDING, Invoice::STATUS_OVERDUE])
                         ->sum('amount'),
                     'quizzes_available' => Quiz::where('status', 'published')
-                        ->whereIn('school_class_id', $student->enrolledClassIds())
+                        ->whereIn('school_class_id', $classIds)
                         ->count(),
+                    // Design-system §7.5 — upcoming exams, per child.
+                    'upcoming_exams' => Exam::query()
+                        ->with('classSubject.subject:id,name')
+                        ->where('status', 'scheduled')
+                        ->whereDate('exam_date', '>=', today())
+                        ->whereIn('school_class_id', $classIds)
+                        ->orderBy('exam_date')
+                        ->orderBy('start_time')
+                        ->limit(4)
+                        ->get()
+                        ->map(fn (Exam $exam) => [
+                            'id' => $exam->id,
+                            'title' => $exam->title,
+                            'subject_name' => $exam->classSubject?->subject?->name ?? '—',
+                            'exam_date' => $exam->exam_date?->toDateString(),
+                            'start_time' => $exam->start_time,
+                            'room' => $exam->room,
+                        ])
+                        ->all(),
                 ];
             })
             ->values()

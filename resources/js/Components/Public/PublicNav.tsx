@@ -6,15 +6,12 @@ import {
 } from '@headlessui/react';
 import { Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import BrandMark from '@/Components/ui/BrandMark';
+import LocaleSwitcher from '@/Components/ui/LocaleSwitcher';
+import NavHeader from '@/Components/ui/NavHeader';
 import { PageProps, ThemeSettings, WelcomeAssets } from '@/types';
 
 export type PublicPageKey = 'home' | 'about' | 'programs' | 'contact';
-
-const fallbackLogo = (schoolName: string) => (
-    <span className="public-logo-mark" aria-hidden="true">
-        {schoolName.trim().charAt(0).toUpperCase() || 'S'}
-    </span>
-);
 
 export default function PublicNav({
     theme,
@@ -46,8 +43,6 @@ export default function PublicNav({
     ];
 
     const switchLanguage = () => {
-        const next = isArabic ? 'en' : 'ar';
-        document.cookie = `site_lang=${next}; path=/; max-age=31536000; samesite=lax`;
         router.reload();
     };
 
@@ -76,7 +71,9 @@ export default function PublicNav({
                     className="h-10 w-10 shrink-0 rounded-full object-cover"
                 />
             ) : (
-                fallbackLogo(theme.school_name)
+                <span className="public-logo-mark" aria-hidden="true">
+                    <BrandMark className="h-6 w-6" />
+                </span>
             )}
             <span className="min-w-0">
                 <span className="block truncate font-semibold text-[var(--public-ivory)]">
@@ -90,41 +87,30 @@ export default function PublicNav({
     );
 
     return (
-        <header className="public-header">
-            <nav
-                className="public-nav-frame"
-                aria-label="Primary navigation"
-            >
-                {identity}
-
-                <div className="hidden items-center gap-7 lg:flex">
-                    {links.map((link) => (
-                        <Link
-                            key={link.key}
-                            href={link.href}
-                            aria-current={link.key === active ? 'page' : undefined}
-                            className="public-nav-link"
-                        >
-                            {link.label}
-                        </Link>
-                    ))}
-                </div>
-
-                <div className="flex items-center gap-2">
-                    <button
-                        type="button"
-                        onClick={switchLanguage}
+        <>
+            <NavHeader
+                theme={theme}
+                assetUrls={assetUrls}
+                active={active}
+                links={links}
+                identity={identity}
+                localeButton={
+                    <LocaleSwitcher
+                        isArabic={isArabic}
+                        onSwitch={switchLanguage}
                         className="public-language-button hidden sm:inline-flex"
-                        aria-label={isArabic ? 'Switch to English' : 'Switch to Arabic'}
-                    >
-                        {isArabic ? 'EN' : 'عربي'}
-                    </button>
-
+                    />
+                }
+                account={
                     <Link href={accountHref} className="public-account-link hidden md:inline-flex">
                         {accountLabel}
                     </Link>
-
-                    <Link href={route('contact')} className="public-primary-button !hidden sm:!inline-flex">
+                }
+                cta={
+                    <Link
+                        href={route('contact')}
+                        className="public-primary-button !hidden sm:!inline-flex"
+                    >
                         {theme.cta_text}
                         <svg
                             viewBox="0 0 24 24"
@@ -140,7 +126,8 @@ export default function PublicNav({
                             <path d="m13 6 6 6-6 6" />
                         </svg>
                     </Link>
-
+                }
+                menuButton={
                     <button
                         type="button"
                         onClick={() => setMenuOpen(true)}
@@ -160,11 +147,11 @@ export default function PublicNav({
                             <path d="M4 7h16M4 12h16M4 17h16" />
                         </svg>
                     </button>
-                </div>
-            </nav>
+                }
+            />
 
             <Dialog open={menuOpen} onClose={setMenuOpen} className="fixed inset-0 z-50 lg:hidden">
-                <DialogBackdrop className="fixed inset-0 bg-[#02070c]/80 backdrop-blur-sm transition-opacity duration-200 data-[closed]:opacity-0" />
+                <DialogBackdrop className="fixed inset-0 bg-[#060504]/80 backdrop-blur-sm transition-opacity duration-200 data-[closed]:opacity-0" />
                 <div className="fixed inset-0 overflow-y-auto overscroll-contain p-3 sm:p-5">
                     <DialogPanel className="ms-auto flex min-h-[calc(100svh-1.5rem)] w-full max-w-md flex-col overflow-hidden border border-white/10 bg-[var(--public-midnight)] p-5 shadow-2xl transition duration-300 ease-out data-[closed]:translate-x-6 data-[closed]:opacity-0 rtl:data-[closed]:-translate-x-6 sm:min-h-[calc(100svh-2.5rem)] sm:p-7">
                         <div className="flex items-center justify-between gap-4 border-b border-white/10 pb-5">
@@ -227,13 +214,11 @@ export default function PublicNav({
                         </div>
 
                         <div className="grid gap-2 border-t border-white/10 pt-5 sm:grid-cols-2">
-                            <button
-                                type="button"
-                                onClick={switchLanguage}
+                            <LocaleSwitcher
+                                isArabic={isArabic}
+                                onSwitch={switchLanguage}
                                 className="public-secondary-button justify-center"
-                            >
-                                {isArabic ? 'English' : 'العربية'}
-                            </button>
+                            />
                             <Link
                                 href={accountHref}
                                 onClick={() => setMenuOpen(false)}
@@ -252,6 +237,6 @@ export default function PublicNav({
                     </DialogPanel>
                 </div>
             </Dialog>
-        </header>
+        </>
     );
 }

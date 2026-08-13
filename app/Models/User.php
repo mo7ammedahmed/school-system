@@ -72,4 +72,18 @@ class User extends Authenticatable
     {
         return $this->hasAnyRole(['admin', 'accountant']);
     }
+
+    /**
+     * The phone number the SMS notification channel should use — the linked
+     * guardian record's phone for parent accounts (the one on file with the
+     * school), falling back to nothing for everyone else.
+     */
+    public function routeNotificationForSms(): ?string
+    {
+        $phone = Guardian::query()
+            ->where('user_id', $this->getKey())
+            ->value('phone');
+
+        return $phone !== null && trim((string) $phone) !== '' ? $phone : null;
+    }
 }

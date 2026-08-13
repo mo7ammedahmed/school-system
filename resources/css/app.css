@@ -24,10 +24,12 @@ html {
     min-height: 100vh;
     color: var(--app-fg);
     background-color: var(--app-bg);
+    /* Warm cinematic canvas — warm-gold glows over the warm-black stage so
+       elevated surfaces read without literal card shadows. */
     background-image:
-        radial-gradient(1200px 600px at 15% -10%, rgba(255, 255, 255, 0.055), transparent 60%),
-        radial-gradient(900px 500px at 90% 0%, rgba(212, 175, 122, 0.06), transparent 55%),
-        radial-gradient(1000px 700px at 50% 110%, rgba(255, 255, 255, 0.035), transparent 60%);
+        radial-gradient(1200px 600px at 15% -10%, rgba(217, 180, 99, 0.055), transparent 60%),
+        radial-gradient(900px 500px at 90% 0%, rgba(217, 180, 99, 0.045), transparent 55%),
+        radial-gradient(1000px 700px at 50% 110%, rgba(250, 249, 246, 0.03), transparent 60%);
     background-attachment: fixed;
     font-family: var(--app-font-body);
 }
@@ -41,10 +43,53 @@ html {
 .auth-shell h3,
 .auth-shell h4 {
     font-family: var(--app-font-heading);
-    font-style: italic;
+    font-style: normal;
     letter-spacing: -0.02em;
-    font-weight: 400;
+    font-weight: 650;
     color: var(--app-fg);
+}
+
+/* --- Cinematic shell geometry (design system §8.2) -------------------------
+   The sidebar is 240u wide and the top bar 64u tall, both locked to the
+   viewport via the --u engine. Between 768–1024px the sidebar collapses to
+   an icon-only rail (88u) by shrinking --sidebar-width; every consumer uses
+   that variable, so the layout reflows in one place. */
+.app-shell .app-sidebar {
+    width: var(--sidebar-width);
+}
+
+.app-shell .app-topbar {
+    height: var(--topbar-height);
+}
+
+@media (min-width: 768px) and (max-width: 1023.98px) {
+    .app-shell {
+        --sidebar-width: calc(var(--u) * 88);
+    }
+
+    .app-shell .app-sidebar .sidebar-group-label,
+    .app-shell .app-sidebar .sidebar-label,
+    .app-shell .app-sidebar .sidebar-badge,
+    .app-shell .app-sidebar .sidebar-active-dot,
+    .app-shell .app-sidebar .sidebar-brand-text,
+    .app-shell .app-sidebar .sidebar-user-text {
+        display: none;
+    }
+
+    .app-shell .app-sidebar .app-sidebar-links a {
+        justify-content: center;
+        padding-inline: 0;
+    }
+
+    .app-shell .app-sidebar .app-sidebar-links {
+        padding-inline: 0.5rem;
+    }
+
+    .app-shell .app-sidebar .app-sidebar-brand,
+    .app-shell .app-sidebar .app-sidebar-user {
+        justify-content: center;
+        padding-inline: 0;
+    }
 }
 
 .app-shell ::selection,
@@ -766,6 +811,14 @@ html {
     color: inherit;
 }
 
+/* ZATCA e-invoice QR — the server-generated SVG is inline and inherits the
+   wrapper's box; pin its dimensions so it cannot blow up the layout. */
+.zatca-qr svg {
+    display: block;
+    width: 112px;
+    height: 112px;
+}
+
 @media print {
     .no-print {
         display: none !important;
@@ -1210,21 +1263,10 @@ html {
     }
 }
 
-/* --- Public welcome page: scroll reveals + hero scroll cue --- */
-.reveal {
-    opacity: 0;
-    transform: translateY(28px);
-    transition:
-        opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1),
-        transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
-    will-change: opacity, transform;
-}
-
-.reveal-visible {
-    opacity: 1;
-    transform: translateY(0);
-}
-
+/* --- Public welcome page: scroll reveals + hero scroll cue -----------------
+   Scroll reveals are driven by GSAP (Components/Public/Reveal.tsx and
+   ScrollCinema.tsx); reduced-motion handling lives in the JS so content is
+   never left hidden without an animation to reveal it. */
 .scroll-cue span {
     animation: scroll-cue-bounce 1.8s ease-in-out infinite;
 }
@@ -1242,12 +1284,6 @@ html {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .reveal {
-        opacity: 1;
-        transform: none;
-        transition: none;
-    }
-
     .scroll-cue span {
         animation: none;
     }
@@ -1296,7 +1332,7 @@ html {
  * mirror the layout, and Arabic typography takes over (Noto Sans Arabic is
  * already loaded). Arabic is a connected script — zero letter-spacing. */
 .rtl-site {
-    font-family: 'Noto Sans Arabic', 'Amiri', system-ui, -apple-system, sans-serif;
+    font-family: 'IBM Plex Sans Arabic', 'Manrope', system-ui, -apple-system, sans-serif;
 }
 
 .rtl-site h1,
@@ -1334,19 +1370,41 @@ html {
  * parchment sections, academic serif typography and one controlled cinematic
  * scene make the site feel like a school prospectus rather than a SaaS page.
  * =========================================================================== */
+/* --- Cinematic unit engine -------------------------------------------------
+ * 1u = 1/1000 of the reference canvas height (1487×1058, locked to the
+ * viewport). Absolute-positioned hero geometry uses calc(var(--u) * N).
+ * Portrait/tablet (aspect ≤ 11/10) relocks to the viewport width so the
+ * layout compresses instead of overflowing. --- */
 .public-site {
-    --public-midnight: #07131f;
-    --public-navy: #102a43;
-    --public-navy-soft: #173a59;
-    --public-ink: #0c1824;
-    --public-ivory: #f4f0e8;
-    --public-paper: #eae4d8;
-    --public-brass: #c9a96e;
-    --public-sky: #8eb5d1;
-    --public-line: rgba(244, 240, 232, 0.14);
-    --public-font-display: 'EB Garamond', 'Amiri', Georgia, serif;
-    --public-font-body: 'Crimson Text', 'Noto Sans Arabic', Georgia, serif;
-    --public-font-utility: 'Barlow', 'Noto Sans Arabic', system-ui, sans-serif;
+    --u: calc(100svh / 1000);
+    --h: calc(100svh / 1000);
+}
+
+@media (max-aspect-ratio: 11/10) {
+    .public-site {
+        --u: calc(100vw / 1000);
+        --h: calc(100vw / 1000);
+    }
+}
+
+/* --- Cinematic palette: warm black stage + warm gold "Noor" accent ------- */
+.public-site {
+    --public-midnight: #0a0806;   /* --stage: warm black canvas */
+    --public-navy: #14110d;        /* elevated warm surface */
+    --public-navy-soft: #1e1913;
+    --public-ink: #0a0806;         /* dark ink: on light fill / buttons */
+    --public-ivory: #faf9f6;       /* --ink: warm-white foreground */
+    --public-paper: #efe9dc;       /* warm paper for the one light surface */
+    --public-brass: #d9b463;       /* --accent: warm gold (Noor/light) */
+    --public-sky: #e9cfa2;         /* warm glow for the aperture/fallback */
+    --public-line: rgba(250, 249, 246, 0.14);
+    --public-muted: #a8a4a0;       /* --muted: warm gray subcopy */
+    --public-nav: #b8b2ac;         /* header links */
+    --public-pill: #ffffff;        /* CTA fill */
+    --public-pill-ink: #0a0806;    /* CTA text */
+    --public-font-display: 'Manrope', 'IBM Plex Sans Arabic', system-ui, sans-serif;
+    --public-font-body: 'Manrope', 'IBM Plex Sans Arabic', system-ui, sans-serif;
+    --public-font-utility: 'Manrope', 'IBM Plex Sans Arabic', system-ui, sans-serif;
     color-scheme: dark;
     background: var(--public-midnight);
     color: var(--public-ivory);
@@ -1356,9 +1414,9 @@ html {
 }
 
 .public-site.rtl-site {
-    --public-font-display: 'Amiri', 'EB Garamond', serif;
-    --public-font-body: 'Noto Sans Arabic', 'Crimson Text', sans-serif;
-    --public-font-utility: 'Noto Sans Arabic', 'Barlow', sans-serif;
+    --public-font-display: 'IBM Plex Sans Arabic', 'Manrope', system-ui, sans-serif;
+    --public-font-body: 'IBM Plex Sans Arabic', 'Manrope', system-ui, sans-serif;
+    --public-font-utility: 'IBM Plex Sans Arabic', 'Manrope', system-ui, sans-serif;
 }
 
 .public-site :where(h1, h2, h3, h4) {
@@ -1420,13 +1478,20 @@ html {
 }
 
 .public-header {
-    position: absolute;
-    inset: 0 0 auto;
+    /* Sticky pinned to the viewport top on scroll (design-system §8.1 — the
+       floating pill navbar follows the reader). Height 0 + visible overflow
+       keeps the pill overlaying the full-bleed hero exactly as before: the
+       header reserves no layout space, so the hero never shifts down and
+       only the pill itself stays behind as content scrolls beneath it. */
+    position: sticky;
+    top: 0;
     z-index: 30;
+    height: 0;
+    overflow: visible;
     padding:
         max(1rem, env(safe-area-inset-top))
         max(1rem, env(safe-area-inset-right))
-        1rem
+        0
         max(1rem, env(safe-area-inset-left));
 }
 
@@ -1439,11 +1504,18 @@ html {
     justify-content: space-between;
     gap: 1rem;
     padding: 0.65rem 0.75rem 0.65rem 1rem;
-    border: 1px solid rgba(244, 240, 232, 0.12);
-    background: rgba(7, 19, 31, 0.7);
+    border: 1px solid rgba(250, 249, 246, 0.1);
+    border-radius: 9999px;
+    background: rgba(23, 19, 14, 0.86);
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
-    box-shadow: 0 18px 60px rgba(1, 7, 12, 0.24);
+    box-shadow: 0 18px 60px rgba(0, 0, 0, 0.4);
+}
+
+@media (max-width: 639px) {
+    .public-nav-frame {
+        border-radius: 1.25rem;
+    }
 }
 
 .public-brand-link {
@@ -1464,10 +1536,11 @@ html {
     flex-shrink: 0;
     align-items: center;
     justify-content: center;
-    border: 1px solid rgba(201, 169, 110, 0.55);
+    border: 1px solid rgba(217, 180, 99, 0.55);
     border-radius: 9999px;
-    background: rgba(201, 169, 110, 0.12);
+    background: radial-gradient(circle at 35% 30%, rgba(217, 180, 99, 0.28), rgba(217, 180, 99, 0.06) 70%);
     color: var(--public-brass);
+    box-shadow: inset 0 0 18px rgba(217, 180, 99, 0.16);
     font-family: var(--public-font-display);
     font-weight: 700;
 }
@@ -1477,12 +1550,12 @@ html {
     display: inline-flex;
     min-height: 2.75rem;
     align-items: center;
-    color: rgba(244, 240, 232, 0.72);
+    padding-inline: 0.5rem;
+    color: var(--public-nav);
     font-family: var(--public-font-utility);
-    font-size: 0.78rem;
+    font-size: 0.82rem;
     font-weight: 500;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    letter-spacing: 0.02em;
     transition: color 180ms ease-out;
 }
 
@@ -1516,10 +1589,11 @@ html {
     min-height: 2.75rem;
     align-items: center;
     justify-content: center;
-    border: 1px solid rgba(244, 240, 232, 0.14);
-    color: rgba(244, 240, 232, 0.82);
+    border: 1px solid rgba(250, 249, 246, 0.16);
+    border-radius: 9999px;
+    color: rgba(250, 249, 246, 0.82);
     font-family: var(--public-font-utility);
-    font-size: 0.78rem;
+    font-size: 0.82rem;
     font-weight: 600;
     transition:
         background-color 180ms ease-out,
@@ -1546,8 +1620,8 @@ html {
 .public-account-link:hover,
 .public-menu-button:hover,
 .public-secondary-button:hover {
-    border-color: rgba(201, 169, 110, 0.5);
-    background: rgba(201, 169, 110, 0.1);
+    border-color: rgba(217, 180, 99, 0.5);
+    background: rgba(217, 180, 99, 0.1);
     color: var(--public-ivory);
 }
 
@@ -1556,14 +1630,16 @@ html {
     display: inline-flex;
     min-height: 2.75rem;
     align-items: center;
+    justify-content: center;
     gap: 0.65rem;
-    padding: 0.75rem 1.15rem;
-    background: var(--public-brass);
-    color: var(--public-ink);
+    padding: 0.75rem 1.4rem;
+    border-radius: 9999px;
+    background: var(--public-pill);
+    color: var(--public-pill-ink);
     font-family: var(--public-font-utility);
-    font-size: 0.8rem;
+    font-size: 0.85rem;
     font-weight: 700;
-    letter-spacing: 0.02em;
+    letter-spacing: 0.01em;
     transition:
         background-color 180ms ease-out,
         color 180ms ease-out,
@@ -1626,13 +1702,24 @@ html {
     background: var(--public-midnight);
 }
 
+.campus-scene-canvas {
+    position: absolute;
+    inset: 0;
+}
+
+.campus-scene-canvas canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
 .campus-scene-media {
     position: absolute;
     inset: -3%;
     width: 106%;
     height: 106%;
     object-fit: cover;
-    filter: saturate(0.75) contrast(1.08);
+    filter: saturate(0.82) contrast(1.06) brightness(0.82);
     animation: campus-breathe 1.2s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
@@ -1641,8 +1728,8 @@ html {
     inset: 0;
     overflow: hidden;
     background:
-        radial-gradient(circle at 69% 42%, rgba(142, 181, 209, 0.16), transparent 32%),
-        linear-gradient(145deg, #07131f 0%, #102a43 54%, #06101a 100%);
+        radial-gradient(circle at 69% 42%, rgba(233, 207, 162, 0.14), transparent 34%),
+        linear-gradient(145deg, #0a0806 0%, #16120d 52%, #080605 100%);
 }
 
 .campus-scene-aperture {
@@ -1654,13 +1741,13 @@ html {
     border-radius: 50%;
     background: radial-gradient(
         circle,
-        rgba(244, 240, 232, 0.96) 0%,
-        rgba(201, 169, 110, 0.62) 18%,
-        rgba(142, 181, 209, 0.18) 46%,
+        rgba(250, 249, 246, 0.92) 0%,
+        rgba(217, 180, 99, 0.58) 18%,
+        rgba(233, 207, 162, 0.16) 46%,
         transparent 70%
     );
     filter: blur(1px);
-    opacity: 0.76;
+    opacity: 0.7;
     animation: campus-aperture 1.2s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
@@ -1668,7 +1755,7 @@ html {
     position: absolute;
     inset-inline: 0;
     inset-block-end: 0;
-    background: #06101a;
+    background: #080605;
 }
 
 .campus-scene-skyline-far {
@@ -1689,7 +1776,7 @@ html {
     width: 1px;
     height: 7%;
     background: var(--public-brass);
-    box-shadow: 0 0 24px rgba(201, 169, 110, 0.78);
+    box-shadow: 0 0 24px rgba(217, 180, 99, 0.78);
     opacity: 0.7;
 }
 
@@ -1701,28 +1788,27 @@ html {
     position: absolute;
     inset: 0;
     background:
-        linear-gradient(90deg, rgba(4, 12, 20, 0.96) 0%, rgba(4, 12, 20, 0.68) 44%, rgba(4, 12, 20, 0.12) 78%),
-        linear-gradient(0deg, var(--public-midnight) 0%, transparent 28%, rgba(7, 19, 31, 0.22) 100%);
+        linear-gradient(90deg, rgba(8, 6, 4, 0.96) 0%, rgba(8, 6, 4, 0.68) 44%, rgba(8, 6, 4, 0.1) 78%),
+        linear-gradient(0deg, var(--public-midnight) 0%, transparent 28%, rgba(10, 8, 6, 0.28) 100%);
 }
 
 .rtl-site .campus-scene-wash {
     background:
-        linear-gradient(270deg, rgba(4, 12, 20, 0.96) 0%, rgba(4, 12, 20, 0.68) 44%, rgba(4, 12, 20, 0.12) 78%),
-        linear-gradient(0deg, var(--public-midnight) 0%, transparent 28%, rgba(7, 19, 31, 0.22) 100%);
+        linear-gradient(270deg, rgba(8, 6, 4, 0.96) 0%, rgba(8, 6, 4, 0.68) 44%, rgba(8, 6, 4, 0.1) 78%),
+        linear-gradient(0deg, var(--public-midnight) 0%, transparent 28%, rgba(10, 8, 6, 0.28) 100%);
 }
 
 .campus-scene-accent {
     position: absolute;
     inset: 0;
     background: radial-gradient(circle at 18% 24%, color-mix(in srgb, var(--scene-accent) 15%, transparent), transparent 32%);
-}
-
-.campus-scene-grid {
+}.campus-scene-grid {
     position: absolute;
+
     inset: 0;
     background-image:
-        linear-gradient(rgba(244, 240, 232, 0.035) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(244, 240, 232, 0.035) 1px, transparent 1px);
+        linear-gradient(rgba(250, 249, 246, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(250, 249, 246, 0.03) 1px, transparent 1px);
     background-size: 5rem 5rem;
     mask-image: linear-gradient(to bottom, transparent 5%, black 45%, black 82%, transparent 100%);
 }
@@ -1820,12 +1906,12 @@ html {
 }
 
 .public-section-paper {
-    background: var(--public-ivory);
-    color: var(--public-ink);
+    background: linear-gradient(180deg, #0d0b08 0%, var(--public-midnight) 100%);
+    color: var(--public-ivory);
 }
 
 .public-section-paper .public-kicker {
-    color: rgba(12, 24, 36, 0.62);
+    color: var(--public-muted);
 }
 
 .public-section-title {
@@ -1846,11 +1932,11 @@ html {
 }
 
 .public-section-paper .public-section-lede {
-    color: rgba(12, 24, 36, 0.7);
+    color: var(--public-muted);
 }
 
 .public-proof-band {
-    border-block: 1px solid rgba(244, 240, 232, 0.12);
+    border-block: 1px solid rgba(250, 249, 246, 0.1);
     background: var(--public-navy);
     padding-block: clamp(3rem, 6vw, 4.5rem);
 }
@@ -1866,11 +1952,11 @@ html {
 }
 
 .public-stat:not(:first-child) {
-    border-inline-start: 1px solid rgba(244, 240, 232, 0.16);
+    border-inline-start: 1px solid rgba(250, 249, 246, 0.14);
 }
 
 .public-stat-index {
-    color: rgba(244, 240, 232, 0.5);
+    color: rgba(250, 249, 246, 0.5);
     font-family: var(--public-font-utility);
     font-size: 0.62rem;
     letter-spacing: 0.14em;
@@ -1888,7 +1974,7 @@ html {
 
 .public-stat-label {
     margin-block-start: 0.75rem;
-    color: rgba(244, 240, 232, 0.68);
+    color: var(--public-muted);
     font-family: var(--public-font-utility);
     font-size: 0.7rem;
     letter-spacing: 0.14em;
@@ -1896,9 +1982,18 @@ html {
 }
 
 .public-cta-band {
-    background: var(--public-brass);
+    position: relative;
+    background: linear-gradient(120deg, #d9b463 0%, #c9a14f 55%, #b78f3f 100%);
     color: var(--public-ink);
     padding-block: clamp(5rem, 9vw, 8rem);
+}
+
+.public-cta-band::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(60rem 24rem at 78% 0%, rgba(255, 255, 255, 0.22), transparent 60%);
+    pointer-events: none;
 }
 
 .public-cta-title {
@@ -1911,8 +2006,8 @@ html {
 }
 
 .public-footer {
-    border-block-start: 1px solid rgba(244, 240, 232, 0.12);
-    background: #040c14;
+    border-block-start: 1px solid rgba(250, 249, 246, 0.1);
+    background: #060504;
     color: var(--public-ivory);
     padding-block: 5rem max(2rem, env(safe-area-inset-bottom));
 }
@@ -1923,7 +2018,7 @@ html {
 }
 
 .public-footer-heading {
-    color: rgba(244, 240, 232, 0.58);
+    color: rgba(250, 249, 246, 0.58);
     font-family: var(--public-font-utility);
     font-size: 0.66rem;
     font-weight: 600;
@@ -1932,7 +2027,7 @@ html {
 }
 
 .public-footer-link {
-    color: rgba(244, 240, 232, 0.68);
+    color: rgba(250, 249, 246, 0.68);
     font-family: var(--public-font-utility);
     font-size: 0.9rem;
     transition: color 180ms ease-out;
@@ -1945,24 +2040,13 @@ html {
 .public-footer-bottom {
     margin-block-start: 4.5rem;
     padding-block-start: 1.5rem;
-    border-block-start: 1px solid rgba(244, 240, 232, 0.12);
+    border-block-start: 1px solid rgba(250, 249, 246, 0.1);
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
-    color: rgba(244, 240, 232, 0.5);
+    color: rgba(250, 249, 246, 0.5);
     font-family: var(--public-font-utility);
     font-size: 0.72rem;
-}
-
-.public-site .reveal {
-    transform: translateY(20px);
-    transition:
-        opacity 450ms cubic-bezier(0.16, 1, 0.3, 1),
-        transform 450ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.public-site .reveal-visible {
-    transform: translateY(0);
 }
 
 .public-home-hero {
@@ -1990,32 +2074,46 @@ html {
 .public-home-title {
     margin-block-start: 1.5rem;
     color: var(--public-ivory);
-    font-size: clamp(4.1rem, 11vw, 9.25rem);
-    font-weight: 500;
-    letter-spacing: -0.055em;
-    line-height: 0.73;
+    font-size: clamp(4.1rem, 11.5vw, 9.5rem);
+    font-weight: 800;
+    letter-spacing: -0.045em;
+    line-height: 0.84;
 }
 
-.public-home-title span {
+.public-home-title .public-title-slot {
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    will-change: transform;
+}
+
+.public-title-word {
     display: block;
     width: fit-content;
     max-width: 100%;
     animation: public-title-enter 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-.public-home-title span:nth-child(2) {
+.public-home-title .public-title-slot:nth-child(2) {
     margin-inline-start: clamp(1rem, 9vw, 7rem);
-    animation-delay: 90ms;
 }
 
-.public-home-title span:nth-child(3) {
+.public-home-title .public-title-slot:nth-child(2) .public-title-word {
+    animation-delay: 90ms;
+    background: linear-gradient(100deg, var(--public-brass), #f0d9a4 60%, var(--public-brass));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.public-home-title .public-title-slot:nth-child(3) .public-title-word {
     animation-delay: 180ms;
 }
 
 .public-home-lede {
     max-width: 34rem;
     margin-block-start: 2.25rem;
-    color: rgba(244, 240, 232, 0.76);
+    color: var(--public-muted);
     font-size: clamp(1.1rem, 2vw, 1.3rem);
     line-height: 1.65;
 }
@@ -2038,7 +2136,7 @@ html {
 
 .public-ghost-button:hover {
     border-color: var(--public-brass);
-    background: rgba(201, 169, 110, 0.1);
+    background: rgba(217, 180, 99, 0.12);
 }
 
 .public-home-aside {
@@ -2046,10 +2144,12 @@ html {
     max-width: 26rem;
     margin-block-start: 3rem;
     padding: 1.25rem;
-    border: 1px solid rgba(244, 240, 232, 0.14);
-    background: rgba(7, 19, 31, 0.52);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(250, 249, 246, 0.14);
+    border-radius: 1.5rem;
+    background: rgba(20, 17, 13, 0.6);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.45);
 }
 
 .public-admissions-marker {
@@ -2057,7 +2157,7 @@ html {
     grid-template-columns: auto 1fr auto;
     align-items: center;
     gap: 0.65rem;
-    color: rgba(244, 240, 232, 0.68);
+    color: rgba(250, 249, 246, 0.68);
     font-family: var(--public-font-utility);
     font-size: 0.66rem;
     letter-spacing: 0.1em;
@@ -2075,7 +2175,7 @@ html {
     height: 0.5rem;
     border-radius: 50%;
     background: var(--public-brass);
-    box-shadow: 0 0 0 0.3rem rgba(201, 169, 110, 0.12);
+    box-shadow: 0 0 0 0.3rem rgba(217, 180, 99, 0.14);
 }
 
 .public-scroll-link {
@@ -2085,7 +2185,7 @@ html {
     display: flex;
     align-items: center;
     gap: 0.75rem;
-    color: rgba(244, 240, 232, 0.58);
+    color: rgba(250, 249, 246, 0.58);
     font-family: var(--public-font-utility);
     font-size: 0.62rem;
     font-weight: 600;
@@ -2098,18 +2198,122 @@ html {
     color: var(--public-ivory);
 }
 
+/* --- Floating stat blocks (hero) — diagonal divider, glass, gold numeral --- */
+/* --- Scroll-driven cinema (Components/Public/ScrollCinema) ----------------
+   GSAP owns the animations (tweens + ScrollTriggers via useGSAP). The
+   .parallax rule only hints the compositor; there is no CSS hiding state
+   because reduced-motion users simply never get a tween. */
+.public-site .parallax {
+    will-change: transform;
+}
+
+.public-hero-stat {
+    position: relative;
+    min-width: 0;
+    padding-inline: 1rem;
+}
+
+.public-hero-stat:first-child {
+    padding-inline-start: 0;
+}
+
+.public-hero-stat:not(:first-child)::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: 0;
+    inset-block-start: 0.4rem;
+    height: 2.6rem;
+    width: 1px;
+    background: linear-gradient(180deg, transparent, rgba(217, 180, 99, 0.6), transparent);
+    transform: rotate(18deg);
+    transform-origin: top;
+}
+
+.public-hero-stat-value {
+    color: var(--public-brass);
+    font-family: var(--public-font-display);
+    font-size: clamp(1.75rem, 3vw, 2.5rem);
+    font-variant-numeric: tabular-nums;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1;
+}
+
+.public-hero-stat-label {
+    margin-block-start: 0.4rem;
+    color: var(--public-muted);
+    font-family: var(--public-font-utility);
+    font-size: 0.66rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+/* --- Accreditation strip (public home only) — real marks, monochrome --- */
+.public-accreditations {
+    position: relative;
+    z-index: 10;
+    border-block-start: 1px solid rgba(250, 249, 246, 0.1);
+    background: rgba(6, 5, 4, 0.72);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    padding-block: 1.4rem;
+}
+
+.public-accreditations-inner {
+    width: min(100% - 2rem, 78rem);
+    margin-inline: auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 1.25rem 2.5rem;
+}
+
+.public-accreditations-label {
+    color: rgba(250, 249, 246, 0.58);
+    font-family: var(--public-font-utility);
+    font-size: 0.62rem;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+}
+
+.public-accreditation-mark {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: rgba(250, 249, 246, 0.52);
+    font-family: var(--public-font-utility);
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    transition: color 180ms ease-out;
+}
+
+.public-accreditation-mark:hover {
+    color: rgba(250, 249, 246, 0.85);
+}
+
+.public-accreditation-mark svg {
+    width: 1.1rem;
+    height: 1.1rem;
+    opacity: 0.7;
+}
+
 .public-pathway-link {
     min-height: 13rem;
     display: flex;
     align-items: flex-start;
     gap: 1.25rem;
     padding-block: 2rem;
-    border-block-end: 1px solid rgba(12, 24, 36, 0.2);
+    border-block-end: 1px solid rgba(250, 249, 246, 0.12);
     transition: background-color 200ms ease-out;
 }
 
 .public-pathway-link:hover {
-    background: rgba(255, 255, 255, 0.44);
+    background: rgba(250, 249, 246, 0.04);
 }
 
 .public-pathway-icon,
@@ -2120,8 +2324,9 @@ html {
     flex-shrink: 0;
     align-items: center;
     justify-content: center;
-    border: 1px solid rgba(12, 24, 36, 0.22);
-    color: var(--public-ink);
+    border: 1px solid rgba(250, 249, 246, 0.18);
+    border-radius: 9999px;
+    color: var(--public-ivory);
 }
 
 .public-pathway-arrow {
@@ -2133,8 +2338,8 @@ html {
 }
 
 .public-pathway-link:hover .public-pathway-arrow {
-    background: var(--public-ink);
-    color: var(--public-ivory);
+    background: var(--public-brass);
+    color: var(--public-ink);
     transform: translateX(0.25rem);
 }
 
@@ -2167,17 +2372,17 @@ html {
 
 .public-manifesto-title {
     max-width: 52rem;
-    color: var(--public-ink);
+    color: var(--public-ivory);
     font-size: clamp(3.2rem, 7vw, 6.5rem);
-    font-weight: 500;
-    letter-spacing: -0.045em;
+    font-weight: 700;
+    letter-spacing: -0.04em;
     line-height: 0.94;
 }
 
 .public-manifesto-copy {
     max-width: 43rem;
     margin-block-start: 1.75rem;
-    color: rgba(12, 24, 36, 0.72);
+    color: var(--public-muted);
     font-size: clamp(1.15rem, 2vw, 1.35rem);
     line-height: 1.7;
 }
@@ -2185,15 +2390,19 @@ html {
 .public-feature-card {
     height: 100%;
     min-height: 24rem;
-    background: var(--public-ivory);
+    border: 1px solid rgba(250, 249, 246, 0.1);
+    border-radius: 1.25rem;
+    background: linear-gradient(160deg, var(--public-navy), transparent 78%);
     padding: clamp(1.5rem, 4vw, 2.5rem);
     transition:
         background-color 200ms ease-out,
+        border-color 200ms ease-out,
         transform 200ms ease-out;
 }
 
 .public-feature-card:hover {
-    background: #fff;
+    border-color: rgba(217, 180, 99, 0.4);
+    background: linear-gradient(160deg, var(--public-navy-soft), transparent 82%);
     transform: translateY(-2px);
 }
 
@@ -2204,8 +2413,9 @@ html {
     flex-shrink: 0;
     align-items: center;
     justify-content: center;
-    border: 1px solid rgba(12, 24, 36, 0.22);
-    color: var(--public-ink);
+    border: 1px solid rgba(217, 180, 99, 0.4);
+    border-radius: 9999px;
+    color: var(--public-brass);
 }
 
 .public-program-link {
@@ -2213,17 +2423,17 @@ html {
     display: flex;
     align-items: center;
     gap: clamp(1rem, 3vw, 2rem);
-    border-block-end: 1px solid rgba(12, 24, 36, 0.2);
+    border-block-end: 1px solid rgba(250, 249, 246, 0.12);
     padding-block: 1.75rem;
     transition: background-color 200ms ease-out;
 }
 
 .public-program-link:hover {
-    background: rgba(255, 255, 255, 0.44);
+    background: rgba(250, 249, 246, 0.04);
 }
 
 .public-program-index {
-    color: rgba(12, 24, 36, 0.58);
+    color: var(--public-muted);
     font-family: var(--public-font-utility);
     font-size: 0.72rem;
     font-variant-numeric: tabular-nums;
@@ -2237,8 +2447,9 @@ html {
     flex-shrink: 0;
     align-items: center;
     justify-content: center;
-    border: 1px solid rgba(12, 24, 36, 0.22);
-    color: var(--public-ink);
+    border: 1px solid rgba(250, 249, 246, 0.18);
+    border-radius: 9999px;
+    color: var(--public-ivory);
     transition:
         background-color 180ms ease-out,
         color 180ms ease-out,
@@ -2246,8 +2457,8 @@ html {
 }
 
 .public-program-link:hover .public-program-arrow {
-    background: var(--public-ink);
-    color: var(--public-ivory);
+    background: var(--public-brass);
+    color: var(--public-ink);
     transform: translateX(0.25rem);
 }
 
@@ -2255,25 +2466,89 @@ html {
     transform: translateX(-0.25rem);
 }
 
+/* --- Home program tiles — physical lift/press ------------------------------
+   motion-design: card weight (scale 1.01-1.02 + shadow lift), hover-in <100ms,
+   exit slower (180ms) = polished, press-down on active; expo-out per site DNA. */
+.public-program-tile {
+    position: relative;
+    z-index: 0;
+    will-change: transform;
+    transition:
+        transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+        box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
+        background-color 180ms ease-out;
+}
+
+.public-program-tile:hover {
+    z-index: 1;
+    transform: translateY(-3px) scale(1.012);
+    background: #ffffff;
+    box-shadow:
+        0 16px 34px rgba(6, 5, 4, 0.38),
+        inset 0 0 0 1px rgba(217, 180, 99, 0.6);
+    transition-duration: 100ms;
+}
+
+.public-program-tile:active {
+    transform: translateY(-1px) scale(0.985);
+    box-shadow:
+        0 6px 14px rgba(6, 5, 4, 0.32),
+        inset 0 0 0 1px rgba(217, 180, 99, 0.75);
+    transition-duration: 60ms;
+}
+
+.public-program-tile-arrow {
+    display: inline-flex;
+    width: 2.5rem;
+    height: 2.5rem;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(10, 8, 6, 0.12);
+    border-radius: 9999px;
+    color: var(--public-ink);
+    transition:
+        background-color 180ms ease-out,
+        border-color 180ms ease-out;
+}
+
+.public-program-tile:hover .public-program-tile-arrow {
+    background: var(--public-brass);
+    border-color: var(--public-brass);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .public-program-tile {
+        transform: none !important;
+        box-shadow: none !important;
+        will-change: auto;
+        transition: none !important;
+    }
+}
+
 .public-class-row {
     display: grid;
     gap: 2rem;
-    border-block-end: 1px solid rgba(12, 24, 36, 0.2);
+    border-block-end: 1px solid rgba(250, 249, 246, 0.12);
     padding-block: 2.25rem;
 }
 
 .public-subject-card {
     height: 100%;
     min-height: 19rem;
-    background: var(--public-midnight);
+    border: 1px solid rgba(250, 249, 246, 0.1);
+    border-radius: 1.25rem;
+    background: linear-gradient(160deg, var(--public-navy), transparent 80%);
     padding: clamp(1.5rem, 4vw, 2.25rem);
     transition:
         background-color 200ms ease-out,
+        border-color 200ms ease-out,
         transform 200ms ease-out;
 }
 
 .public-subject-card:hover {
-    background: var(--public-navy);
+    border-color: rgba(217, 180, 99, 0.4);
+    background: linear-gradient(160deg, var(--public-navy-soft), transparent 84%);
     transform: translateY(-2px);
 }
 
@@ -2281,7 +2556,7 @@ html {
     display: flex;
     align-items: flex-start;
     gap: 1rem;
-    border-block-end: 1px solid rgba(12, 24, 36, 0.18);
+    border-block-end: 1px solid rgba(250, 249, 246, 0.12);
     padding-block: 1.25rem;
 }
 
@@ -2289,8 +2564,10 @@ html {
     position: sticky;
     inset-block-start: 1.5rem;
     padding: clamp(1.5rem, 5vw, 3rem);
-    background: var(--public-navy);
-    box-shadow: 0 28px 80px rgba(7, 19, 31, 0.2);
+    border: 1px solid rgba(250, 249, 246, 0.1);
+    border-radius: 1.5rem;
+    background: linear-gradient(165deg, var(--public-navy-soft), var(--public-navy) 70%);
+    box-shadow: 0 28px 80px rgba(0, 0, 0, 0.4);
 }
 
 .public-section-paper .public-admissions-form .public-kicker {
@@ -2300,7 +2577,7 @@ html {
 .public-field-label {
     display: block;
     margin-block-end: 0.45rem;
-    color: rgba(244, 240, 232, 0.72);
+    color: rgba(250, 249, 246, 0.72);
     font-family: var(--public-font-utility);
     font-size: 0.72rem;
     font-weight: 500;
@@ -2311,9 +2588,9 @@ html {
 .public-field {
     width: 100%;
     min-height: 3rem;
-    border: 1px solid rgba(244, 240, 232, 0.18);
-    border-radius: 0;
-    background: rgba(7, 19, 31, 0.72);
+    border: 1px solid rgba(250, 249, 246, 0.18);
+    border-radius: 0.75rem;
+    background: rgba(10, 8, 6, 0.72);
     color: var(--public-ivory);
     padding: 0.75rem 0.9rem;
     font-family: var(--public-font-utility);
@@ -2325,17 +2602,17 @@ html {
 }
 
 .public-field::placeholder {
-    color: rgba(244, 240, 232, 0.44);
+    color: rgba(250, 249, 246, 0.56);
 }
 
 .public-field:hover {
-    border-color: rgba(244, 240, 232, 0.32);
+    border-color: rgba(250, 249, 246, 0.32);
 }
 
 .public-field:focus {
     border-color: var(--public-brass);
-    background: rgba(7, 19, 31, 0.96);
-    box-shadow: 0 0 0 3px rgba(201, 169, 110, 0.12);
+    background: rgba(10, 8, 6, 0.96);
+    box-shadow: 0 0 0 3px rgba(217, 180, 99, 0.14);
 }
 
 .public-field[aria-invalid='true'] {
@@ -2461,7 +2738,7 @@ html {
         line-height: 0.82;
     }
 
-    .public-home-title span:nth-child(2) {
+    .public-home-title .public-title-slot:nth-child(2) {
         margin-inline-start: 1rem;
     }
 
@@ -2518,4 +2795,238 @@ html {
         opacity: 1;
         transform: none;
     }
+}
+
+/* ===========================================================================
+ * Shared cinematic primitives (Components/ui) — Pill, GhostLink, Entrance
+ * =========================================================================== */
+.public-site .ui-pill {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.65rem;
+    padding: 0.75rem 1.5rem;
+    border-radius: 9999px;
+    background: var(--public-pill);
+    color: var(--public-pill-ink);
+    font-family: var(--public-font-utility);
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    transition:
+        background-color 180ms ease-out,
+        transform 180ms ease-out;
+}
+
+.public-site .ui-pill:hover {
+    background: var(--public-ivory);
+    transform: translateY(-1px);
+}
+
+/* --- Auth-shell pill (design-system §7.2) ---------------------------------
+   The same white pill CTA as the public site, inside the app shell: warm-
+   white fill, warm-black ink, radius 999px. The app shell already carries
+   the cinematic headings and warm stage, so the auth card reads as one
+   surface with the rest of the design system. */
+.app-shell .ui-pill {
+    display: inline-flex;
+    min-height: 2.9rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.65rem;
+    padding: 0.8rem 1.6rem;
+    border-radius: 9999px;
+    background: #faf9f6;
+    color: var(--primitive-color-warm-black);
+    font-family: var(--app-font-heading);
+    font-size: 0.86rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    transition:
+        background-color 180ms ease-out,
+        transform 180ms ease-out;
+}
+
+.app-shell .ui-pill:hover:not(:disabled) {
+    background: #ffffff;
+    transform: translateY(-1px);
+}
+
+.app-shell .ui-pill:focus-visible {
+    outline: 2px solid var(--app-accent);
+    outline-offset: 2px;
+}
+
+.app-shell .ui-pill:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+
+/* Auth pages: the centered card sits on the stage with a faint warm halo so
+   the glass card separates from the glow fields behind it. The wordmark is
+   set at weight 800 (design-system §2) rather than the shell's default 650. */
+.app-shell.auth-view {
+    background-image:
+        radial-gradient(760px 420px at 50% -8%, rgba(217, 180, 99, 0.09), transparent 62%),
+        radial-gradient(1100px 700px at 50% 118%, rgba(250, 249, 246, 0.035), transparent 60%);
+}
+
+.app-shell.auth-view h1 {
+    font-weight: 800;
+}
+
+.public-site .ui-ghost-link {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.65rem;
+    padding: 0.75rem 1.4rem;
+    border: 1px solid rgba(250, 249, 246, 0.28);
+    border-radius: 9999px;
+    color: var(--public-ivory);
+    font-family: var(--public-font-utility);
+    font-size: 0.85rem;
+    font-weight: 600;
+    transition:
+        background-color 180ms ease-out,
+        border-color 180ms ease-out;
+}
+
+.public-site .ui-ghost-link:hover {
+    border-color: var(--public-brass);
+    background: rgba(217, 180, 99, 0.12);
+}
+
+.entrance-rise {
+    animation: entrance-rise 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes entrance-rise {
+    from {
+        opacity: 0;
+        transform: translateY(22px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .entrance-rise {
+        animation: none;
+        opacity: 1;
+        transform: none;
+    }
+}
+
+/* ===========================================================================
+ * Shared cinematic primitives (Components/ui) — DataCard (dashboard)
+ * =========================================================================== */
+.app-shell .ui-data-card {
+    position: relative;
+    overflow: hidden;
+    min-height: 8.5rem;
+    padding: 1.1rem 1.25rem;
+    border: 1px solid rgba(184, 178, 172, 0.12);
+    border-radius: var(--app-radius-card);
+    background: linear-gradient(150deg, var(--app-surface), transparent 72%);
+    box-shadow: inset 0 1px 0 var(--primitive-color-white-a-06);
+}
+
+.app-shell .ui-data-card-rail {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    height: 0.25rem;
+    width: 2.25rem;
+    border-radius: 0 0 9999px 9999px;
+}
+
+.app-shell .ui-data-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.app-shell .ui-data-card-label {
+    color: var(--app-fg-muted);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    line-height: 1.3;
+    text-transform: uppercase;
+}
+
+.app-shell .ui-data-card-icon {
+    display: inline-flex;
+    color: var(--app-fg-faint);
+}
+
+.app-shell .ui-data-card-icon svg {
+    width: 1.1rem;
+    height: 1.1rem;
+}
+
+.app-shell .ui-data-card-value {
+    margin-block-start: 0.85rem;
+    font-size: 1.9rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    line-height: 1;
+}
+
+.app-shell .ui-data-card-delta {
+    margin-block-start: 0.6rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    opacity: 0.9;
+}
+
+/* ===========================================================================
+ * WCAG contrast elevation — AA for normal text (4.5:1) on the dark canvases
+ *
+ * The warm-black canvas sits at L ≈ 0.005, so white needs ≈ 48% alpha to
+ * reach 4.5:1. Legacy pages use Tailwind white-opacity utilities down to
+ * /25; rather than editing dozens of files, remap the failing levels once,
+ * scoped to the dark shells. These unlayered rules win over the layered
+ * Tailwind utilities. Hierarchy is preserved (each level stays brighter than
+ * the one below it).
+ *
+ * Measured ratios on the stage/shell backgrounds (see scripts/contrast-check.mjs):
+ *   /25 → /48 ≈ 4.9:1    /35 → /53 ≈ 5.6:1    /45 → /61 ≈ 6.9:1
+ *   /30 → /50 ≈ 5.1:1    /40 → /57 ≈ 6.1:1
+ * =========================================================================== */
+.app-shell .text-white\/25,
+.auth-shell .text-white\/25,
+.public-site .text-white\/25 {
+    color: rgb(250 249 246 / 0.48);
+}
+
+.app-shell .text-white\/30,
+.auth-shell .text-white\/30,
+.public-site .text-white\/30 {
+    color: rgb(250 249 246 / 0.5);
+}
+
+.app-shell .text-white\/35,
+.auth-shell .text-white\/35,
+.public-site .text-white\/35 {
+    color: rgb(250 249 246 / 0.53);
+}
+
+.app-shell .text-white\/40,
+.auth-shell .text-white\/40,
+.public-site .text-white\/40 {
+    color: rgb(250 249 246 / 0.57);
+}
+
+.app-shell .text-white\/45,
+.auth-shell .text-white\/45,
+.public-site .text-white\/45 {
+    color: rgb(250 249 246 / 0.61);
 }

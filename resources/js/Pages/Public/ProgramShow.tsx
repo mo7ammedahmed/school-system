@@ -116,7 +116,7 @@ export default function ProgramShow({
 
                 <section className="public-section public-section-paper">
                     <div className="public-container">
-                        <Link href={route('programs')} className="public-inline-link text-[var(--public-ink)]">
+                        <Link href={route('programs')} className="public-inline-link text-[var(--public-ivory)]">
                             <svg
                                 viewBox="0 0 24 24"
                                 fill="none"
@@ -142,15 +142,15 @@ export default function ProgramShow({
                         </div>
 
                         {classes.length > 0 ? (
-                            <div className="mt-12 border-t border-[var(--public-ink)]/20">
+                            <div className="mt-12 border-t border-white/20">
                                 {classes.map((schoolClass, index) => (
                                     <Reveal key={schoolClass.id} delay={index * 55}>
                                         <article className="public-class-row">
                                             <div>
-                                                <h3 className="font-[var(--public-font-display)] text-3xl font-medium leading-none text-[var(--public-ink)] sm:text-4xl">
+                                                <h3 className="font-[var(--public-font-display)] text-3xl font-medium leading-none text-[var(--public-ivory)] sm:text-4xl">
                                                     {schoolClass.name}
                                                 </h3>
-                                                <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 font-[var(--public-font-utility)] text-xs uppercase tracking-[0.1em] text-[var(--public-ink)]/60">
+                                                <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 font-[var(--public-font-utility)] text-xs uppercase tracking-[0.1em] text-white/60">
                                                     {schoolClass.room && (
                                                         <span>{copy.room}: {schoolClass.room}</span>
                                                     )}
@@ -166,24 +166,24 @@ export default function ProgramShow({
                                                     {schoolClass.subjects.map((subject) => (
                                                         <li
                                                             key={subject.subject_id}
-                                                            className="grid gap-1 border-b border-[var(--public-ink)]/10 pb-3 text-base sm:grid-cols-[1fr_auto] sm:gap-6"
+                                                            className="grid gap-1 border-b border-white/10 pb-3 text-base sm:grid-cols-[1fr_auto] sm:gap-6"
                                                         >
-                                                            <span className="text-[var(--public-ink)]">
+                                                            <span className="text-[var(--public-ivory)]">
                                                                 {subject.subject_name}
                                                                 {subject.subject_code && (
-                                                                    <span className="ms-2 font-[var(--public-font-utility)] text-xs text-[var(--public-ink)]/55">
+                                                                    <span className="ms-2 font-[var(--public-font-utility)] text-xs text-white/55">
                                                                         {subject.subject_code}
                                                                     </span>
                                                                 )}
                                                             </span>
-                                                            <span className="text-[var(--public-ink)]/65">
+                                                            <span className="text-white/65">
                                                                 {subject.teacher_name || theme.to_be_assigned}
                                                             </span>
                                                         </li>
                                                     ))}
                                                 </ul>
                                             ) : (
-                                                <p className="text-base text-[var(--public-ink)]/65">
+                                                <p className="text-base text-white/65">
                                                     {theme.curriculum_coming_soon}
                                                 </p>
                                             )}
@@ -192,7 +192,7 @@ export default function ProgramShow({
                                 ))}
                             </div>
                         ) : (
-                            <p className="mt-10 border-y border-[var(--public-ink)]/20 py-10 text-lg text-[var(--public-ink)]/70">
+                            <p className="mt-10 border-y border-white/20 py-10 text-lg text-white/70">
                                 {copy.noClasses}
                             </p>
                         )}

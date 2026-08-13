@@ -3,6 +3,7 @@ import InputError from '@/Components/InputError';
 import InputLabel from '@/Components/InputLabel';
 import TextInput from '@/Components/TextInput';
 import GuestLayout from '@/Layouts/GuestLayout';
+import Pill from '@/Components/ui/Pill';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { FormEventHandler } from 'react';
 
@@ -22,7 +23,7 @@ export default function TwoFactorChallenge() {
         <GuestLayout>
             <Head title="Two-factor authentication" />
 
-            <h2 className="text-xl font-semibold tracking-tight">
+            <h2 className="text-2xl font-semibold tracking-tight">
                 Two-factor authentication
             </h2>
             <p className="mt-1 text-sm text-[var(--app-fg-muted)]">
@@ -67,13 +68,9 @@ export default function TwoFactorChallenge() {
                     </span>
                 </label>
 
-                <button
-                    type="submit"
-                    disabled={processing}
-                    className="mt-6 w-full rounded-full bg-indigo-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:ring-offset-transparent disabled:opacity-50"
-                >
+                <Pill type="submit" disabled={processing} className="mt-6 w-full">
                     {processing ? 'Verifying…' : 'Verify'}
-                </button>
+                </Pill>
 
                 <p className="mt-4 text-center text-sm text-[var(--app-fg-muted)]">
                     <Link

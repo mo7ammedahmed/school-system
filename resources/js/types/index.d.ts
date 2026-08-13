@@ -105,6 +105,8 @@ export interface ThemeSettings {
     school_phone: string;
     school_email: string;
     school_address: string;
+    vat_registration_number?: string;
+    vat_rate?: string;
     meta_description: string;
     meta_keywords: string;
     primary_color: string;

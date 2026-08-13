@@ -192,25 +192,25 @@ export default function Contact({
                             />
 
                             {contactRows.length > 0 && (
-                                <div className="mt-10 border-t border-[var(--public-ink)]/20">
+                                <div className="mt-10 border-t border-white/20">
                                     {contactRows.map((row) => (
                                         <div key={row.label} className="public-contact-row">
                                             <span className="public-feature-icon h-11 w-11">
                                                 <ContactIcon type={row.type} />
                                             </span>
                                             <div className="min-w-0">
-                                                <p className="public-kicker text-[var(--public-ink)]/55">
+                                                <p className="public-kicker text-white/55">
                                                     {row.label}
                                                 </p>
                                                 {row.href ? (
                                                     <a
                                                         href={row.href}
-                                                        className="mt-1 inline-block break-words text-lg text-[var(--public-ink)] transition-colors duration-200 hover:text-[var(--public-navy)]"
+                                                        className="mt-1 inline-block break-words text-lg text-[var(--public-ivory)] transition-colors duration-200 hover:text-[var(--public-brass)]"
                                                     >
                                                         {row.value}
                                                     </a>
                                                 ) : (
-                                                    <p className="mt-1 text-lg leading-relaxed text-[var(--public-ink)]">
+                                                    <p className="mt-1 text-lg leading-relaxed text-[var(--public-ivory)]">
                                                         {row.value}
                                                     </p>
                                                 )}
@@ -221,20 +221,20 @@ export default function Contact({
                             )}
 
                             <div className="mt-14">
-                                <p className="public-kicker text-[var(--public-ink)]/60">
+                                <p className="public-kicker text-white/60">
                                     {copy.stepsEyebrow}
                                 </p>
-                                <ol className="mt-5 border-t border-[var(--public-ink)]/20">
+                                <ol className="mt-5 border-t border-white/20">
                                     {copy.steps.map(([number, title, body]) => (
-                                        <li key={number} className="grid grid-cols-[2rem_1fr] gap-4 border-b border-[var(--public-ink)]/15 py-5">
-                                            <span className="font-[var(--public-font-utility)] text-xs tabular-nums text-[var(--public-ink)]/55">
+                                        <li key={number} className="grid grid-cols-[2rem_1fr] gap-4 border-b border-white/15 py-5">
+                                            <span className="font-[var(--public-font-utility)] text-xs tabular-nums text-white/55">
                                                 {number}
                                             </span>
                                             <span>
-                                                <strong className="block font-[var(--public-font-display)] text-2xl font-medium text-[var(--public-ink)]">
+                                                <strong className="block font-[var(--public-font-display)] text-2xl font-medium text-[var(--public-ivory)]">
                                                     {title}
                                                 </strong>
-                                                <span className="mt-1 block text-base leading-relaxed text-[var(--public-ink)]/68">
+                                                <span className="mt-1 block text-base leading-relaxed text-white/68">
                                                     {body}
                                                 </span>
                                             </span>

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Announcement;
+use App\Services\ParentAlerts;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Redirect;
@@ -37,17 +38,25 @@ class AnnouncementController extends Controller
             'publish' => ['sometimes', 'boolean'],
         ]);
 
-        Announcement::create([
+        $published = ! empty($validated['publish']);
+
+        $announcement = Announcement::create([
             'title' => $validated['title'],
             'body' => $validated['body'],
             'audience' => $validated['audience'],
             'author_id' => auth()->id(),
-            'published_at' => ! empty($validated['publish']) ? now() : null,
+            'published_at' => $published ? now() : null,
         ]);
+
+        // A published announcement reaches every parent account — bell plus
+        // SMS via their linked guardian phone (delivery log always recorded).
+        if ($published) {
+            ParentAlerts::announcement($announcement);
+        }
 
         return Redirect::back()->with(
             'success',
-            ! empty($validated['publish']) ? 'Announcement published.' : 'Announcement saved as a draft.'
+            $published ? 'Announcement published.' : 'Announcement saved as a draft.'
         );
     }
 

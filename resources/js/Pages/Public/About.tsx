@@ -82,11 +82,11 @@ export default function About({
                     <div className="public-container">
                         <Reveal className="public-manifesto-grid">
                             <div>
-                                <p className="public-kicker text-[var(--public-ink)]/60">
+                                <p className="public-kicker text-white/60">
                                     <span className="h-px w-8 bg-[var(--public-brass)]" aria-hidden="true" />
                                     {theme.about_why_eyebrow}
                                 </p>
-                                <p className="mt-6 max-w-sm font-[var(--public-font-utility)] text-xs uppercase leading-relaxed tracking-[0.16em] text-[var(--public-ink)]/60">
+                                <p className="mt-6 max-w-sm font-[var(--public-font-utility)] text-xs uppercase leading-relaxed tracking-[0.16em] text-white/60">
                                     {isArabic
                                         ? 'بيئة تعليمية متكاملة تجمع المعرفة بالشخصية والمسؤولية.'
                                         : 'An integrated learning environment where knowledge, character, and responsibility grow together.'}
@@ -102,7 +102,7 @@ export default function About({
                             </div>
                         </Reveal>
 
-                        <div className="mt-20 grid gap-px bg-[var(--public-ink)]/20 lg:grid-cols-3">
+                        <div className="mt-20 grid gap-px bg-white/20 lg:grid-cols-3">
                             {features.map((feature, index) => (
                                 <Reveal key={feature.title} delay={index * 80}>
                                     <article className="public-feature-card">
@@ -121,14 +121,14 @@ export default function About({
                                                     {feature.icon}
                                                 </svg>
                                             </span>
-                                            <span className="public-kicker text-[var(--public-ink)]/55">
+                                            <span className="public-kicker text-white/55">
                                                 {feature.label}
                                             </span>
                                         </div>
-                                        <h3 className="mt-10 font-[var(--public-font-display)] text-3xl font-medium leading-none text-[var(--public-ink)] sm:text-4xl">
+                                        <h3 className="mt-10 font-[var(--public-font-display)] text-3xl font-medium leading-none text-[var(--public-ivory)] sm:text-4xl">
                                             {feature.title}
                                         </h3>
-                                        <p className="mt-5 text-base leading-relaxed text-[var(--public-ink)]/70">
+                                        <p className="mt-5 text-base leading-relaxed text-white/70">
                                             {feature.body}
                                         </p>
                                     </article>

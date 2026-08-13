@@ -120,6 +120,40 @@ class InvoiceShowTest extends TestCase
                 ->where('canManage', true));
     }
 
+    public function test_invoice_document_omits_zatca_block_by_default(): void
+    {
+        $this->seedAll();
+
+        $invoice = $this->invoice($this->student());
+
+        $this->actingAs($this->userWithRole('accountant'))
+            ->get(route('invoices.show', $invoice))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('zatca', null));
+    }
+
+    public function test_invoice_document_includes_zatca_qr_when_configured(): void
+    {
+        $this->seedAll();
+
+        Setting::set('school_name', 'Al Noor School');
+        Setting::set('vat_registration_number', '300000000000003');
+        Setting::set('vat_rate', '15');
+
+        $invoice = $this->invoice($this->student());
+
+        $this->actingAs($this->userWithRole('accountant'))
+            ->get(route('invoices.show', $invoice))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Invoices/Show')
+                ->where('zatca.registration_number', '300000000000003')
+                ->where('zatca.vat_rate', 15)
+                ->where('zatca.vat_amount', '586.96')
+                ->where('zatca.total_with_vat', '4500.00')
+                ->where('zatca.qr_svg', fn ($svg) => is_string($svg) && str_starts_with($svg, '<svg')));
+    }
+
     public function test_student_can_open_their_own_invoice(): void
     {
         $this->seedAll();

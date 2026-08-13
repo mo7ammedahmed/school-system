@@ -38,7 +38,7 @@ class ReleasesTest extends TestCase
         $response->assertInertia(fn (Assert $page) => $page
             ->component('Releases/Index')
             ->has('releases')
-            ->where('releases.0.version', 'v1.61'));
+            ->where('releases.0.version', 'v1.70'));
     }
 
     public function test_release_notes_are_hidden_from_other_roles(): void

@@ -19,6 +19,8 @@ interface AttendanceCard {
     recent: {
         id: number;
         attendance_date: string;
+        hijri_date?: string | null;
+        period: number;
         status: AttendanceStatus;
         remark?: string | null;
         class_name: string;
@@ -148,6 +150,16 @@ export default function My({ cards, semester_name }: MyProps) {
                                             <tr key={record.id}>
                                                 <td className="whitespace-nowrap px-6 py-3 text-sm text-gray-700">
                                                     {record.attendance_date}
+                                                    {record.period > 0 && (
+                                                        <span className="ml-2 rounded bg-gray-100 px-1.5 py-0.5 text-xs font-medium text-gray-500">
+                                                            Period {record.period}
+                                                        </span>
+                                                    )}
+                                                    {record.hijri_date && (
+                                                        <span className="mt-0.5 block text-xs text-gray-400">
+                                                            {record.hijri_date}
+                                                        </span>
+                                                    )}
                                                 </td>
                                                 <td className="whitespace-nowrap px-6 py-3 text-sm text-gray-500">
                                                     {record.class_name}

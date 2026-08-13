@@ -11,6 +11,8 @@ class Attendance extends Model
         'student_id',
         'school_class_id',
         'semester_id',
+        // 0 = whole-day register; 1…12 = a specific timetable period.
+        'period',
         'attendance_date',
         'status',
         'remark',
@@ -20,6 +22,7 @@ class Attendance extends Model
     {
         return [
             'attendance_date' => 'date',
+            'period' => 'integer',
         ];
     }
 

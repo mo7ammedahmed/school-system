@@ -97,6 +97,8 @@ async function auditShell(page: Page): Promise<Violation[]> {
 
 async function loginAsAdmin(page: Page): Promise<void> {
     await page.goto('/login');
+    // Wait for the React-rendered email input to be available
+    await page.waitForSelector('input[name="email"]');
     await page.fill('input[name="email"]', 'admin@school.test');
     await page.fill('input[name="password"]', 'password');
     await Promise.all([
@@ -136,8 +138,12 @@ test('every sidebar page has no white background in the shell', async ({ page })
     for (const href of hrefs) {
         await page.goto(href);
         await page.waitForSelector('.app-shell');
-        // Let Inertia + any polling settle before reading styles.
-        await page.waitForLoadState('networkidle').catch(() => {});
+        // A fixed settle rather than networkidle: the shell is rendered by
+        // now, and waiting for a fully idle network just makes the test
+        // hostage to external font CDN latency and the notification poll.
+        // The audit below reads computed background colors, which never
+        // depend on pending network work.
+        await page.waitForTimeout(250);
 
         const violations = await auditShell(page);
 

@@ -28,15 +28,20 @@ class Setting extends Model
         'school_phone' => '',
         'school_email' => '',
         'school_address' => '',
+        // ZATCA e-invoicing — drive the simplified tax invoice QR code on the
+        // invoice document. Empty registration number hides the QR block;
+        // vat_rate is the percentage applied to (VAT-inclusive) tuition.
+        'vat_registration_number' => '',
+        'vat_rate' => '15',
         // SEO — meta description/keywords surfaced on every public page.
         'meta_description' => 'A nurturing environment where every student discovers their potential.',
         'meta_keywords' => 'school, education, enrollment, learning',
         'primary_color' => '#3b82f6',
         'secondary_color' => '#10b981',
-        'accent_color' => '#f59e0b',
-        'welcome_headline_1' => 'Learning',
-        'welcome_headline_2' => 'Without',
-        'welcome_headline_3' => 'Limits',
+        'accent_color' => '#d9b463',
+        'welcome_headline_1' => 'Light the',
+        'welcome_headline_2' => 'Path to',
+        'welcome_headline_3' => 'Learning',
         'welcome_description' => 'A nurturing environment where every student discovers their potential.',
         'stat_students_value' => '+1,200',
         'stat_students_label' => 'Students',
@@ -126,9 +131,9 @@ class Setting extends Model
         // default site_language setting, then content auto-detection.
         'school_name_ar' => 'مدرسة النور',
         'school_tagline_ar' => 'نصنع الغد اليوم',
-        'welcome_headline_1_ar' => 'التعلم',
-        'welcome_headline_2_ar' => 'بلا',
-        'welcome_headline_3_ar' => 'حدود',
+        'welcome_headline_1_ar' => 'النور',
+        'welcome_headline_2_ar' => 'يضيء',
+        'welcome_headline_3_ar' => 'طريق التعلّم',
         'welcome_description_ar' => 'بيئة محفزة يكتشف فيها كل طالب إمكاناته.',
         'cta_text_ar' => 'سجّل الآن',
         'stat_students_label_ar' => 'طالب',

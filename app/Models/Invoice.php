@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Observers\AuditObserver;
 use App\Observers\InvoiceNotificationsObserver;
+use App\Observers\InvoiceParentAlertObserver;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -11,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
-#[ObservedBy([AuditObserver::class, InvoiceNotificationsObserver::class])]
+#[ObservedBy([AuditObserver::class, InvoiceNotificationsObserver::class, InvoiceParentAlertObserver::class])]
 class Invoice extends Model
 {
     public const STATUS_PENDING = 'pending';

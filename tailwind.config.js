@@ -13,7 +13,9 @@ export default {
     theme: {
         extend: {
             fontFamily: {
-                sans: ['Figtree', ...defaultTheme.fontFamily.sans],
+                sans: ['Manrope', 'IBM Plex Sans Arabic', 'Figtree', ...defaultTheme.fontFamily.sans],
+                display: ['Manrope', 'IBM Plex Sans Arabic', 'system-ui', 'sans-serif'],
+                arabic: ['IBM Plex Sans Arabic', 'Manrope', 'system-ui', 'sans-serif'],
             },
         },
     },

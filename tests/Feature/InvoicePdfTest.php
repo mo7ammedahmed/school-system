@@ -9,6 +9,7 @@ use App\Models\Setting;
 use App\Models\Student;
 use App\Models\User;
 use App\Services\Pdf\InvoicePdf;
+use App\Services\Zatca\ZatcaQrCode;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
 use Database\Seeders\SettingSeeder;
@@ -161,6 +162,50 @@ class InvoicePdfTest extends TestCase
 
         $this->assertStringContainsString('%PDF-', substr($binary, 0, 20));
         $this->assertStringContainsString('%%EOF', $binary);
+    }
+
+    public function test_invoice_pdf_includes_zatca_block_when_configured(): void
+    {
+        $this->seedAll();
+
+        Setting::set('school_name', 'Al Noor School');
+        Setting::set('vat_registration_number', '300000000000003');
+        Setting::set('vat_rate', '15');
+
+        $invoice = $this->invoice($this->student());
+
+        $pdf = new InvoicePdf($invoice, [
+            'name' => (string) Setting::get('school_name'),
+            'tagline' => '',
+            'phone' => '',
+            'email' => '',
+            'address' => '',
+        ], ZatcaQrCode::pdfData($invoice) ?? []);
+
+        $html = $pdf->html();
+
+        $this->assertStringContainsString('ZATCA E-Invoice', $html);
+        $this->assertStringContainsString('300000000000003', $html);
+        $this->assertStringContainsString('586.96', $html);
+        $this->assertStringContainsString('4500.00', $html);
+        $this->assertStringContainsString('data:image/png;base64,', $html);
+    }
+
+    public function test_invoice_pdf_omits_zatca_block_when_not_configured(): void
+    {
+        $this->seedAll();
+
+        $pdf = new InvoicePdf($this->invoice($this->student()), [
+            'name' => 'School',
+            'tagline' => '',
+            'phone' => '',
+            'email' => '',
+            'address' => '',
+        ]);
+
+        $html = $pdf->html();
+
+        $this->assertStringNotContainsString('ZATCA E-Invoice', $html);
     }
 
     public function test_accountant_can_download_any_invoice_pdf(): void

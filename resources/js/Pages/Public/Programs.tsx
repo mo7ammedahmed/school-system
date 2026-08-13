@@ -77,7 +77,7 @@ export default function Programs({
                             />
 
                             {programs.length > 0 ? (
-                                <div className="border-t border-[var(--public-ink)]/20">
+                                <div className="border-t border-white/20">
                                     {programs.map((program, index) => (
                                         <Reveal key={program.name} delay={index * 55}>
                                             <Link
@@ -88,10 +88,10 @@ export default function Programs({
                                                     {String(index + 1).padStart(2, '0')}
                                                 </span>
                                                 <span className="min-w-0 flex-1">
-                                                    <span className="block font-[var(--public-font-display)] text-4xl font-medium leading-none text-[var(--public-ink)] sm:text-5xl">
+                                                    <span className="block font-[var(--public-font-display)] text-4xl font-medium leading-none text-[var(--public-ivory)] sm:text-5xl">
                                                         {program.name}
                                                     </span>
-                                                    <span className="mt-3 block font-[var(--public-font-utility)] text-xs uppercase tracking-[0.13em] text-[var(--public-ink)]/60">
+                                                    <span className="mt-3 block font-[var(--public-font-utility)] text-xs uppercase tracking-[0.13em] text-white/60">
                                                         {program.classes}{' '}
                                                         {program.classes === 1
                                                             ? copy.classSingular
@@ -119,11 +119,11 @@ export default function Programs({
                                 </div>
                             ) : (
                                 <Reveal>
-                                    <div className="border-y border-[var(--public-ink)]/20 py-12">
-                                        <h3 className="font-[var(--public-font-display)] text-4xl font-medium leading-none text-[var(--public-ink)]">
+                                    <div className="border-y border-white/20 py-12">
+                                        <h3 className="font-[var(--public-font-display)] text-4xl font-medium leading-none text-[var(--public-ivory)]">
                                             {copy.emptyTitle}
                                         </h3>
-                                        <p className="mt-5 max-w-lg text-base leading-relaxed text-[var(--public-ink)]/70">
+                                        <p className="mt-5 max-w-lg text-base leading-relaxed text-white/70">
                                             {copy.emptyBody}
                                         </p>
                                     </div>

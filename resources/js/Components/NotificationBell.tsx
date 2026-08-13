@@ -96,7 +96,7 @@ export default function NotificationBell() {
             >
                 <BellIcon className="h-5 w-5" />
                 {total > 0 && (
-                    <span className="absolute -end-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--app-danger)] px-1 text-[10px] font-bold text-white ring-2 ring-[#0b0b0d]">
+                    <span className="absolute -end-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--app-danger-strong)] px-1 text-[10px] font-bold text-white ring-2 ring-[#0b0b0d]">
                         {total > 99 ? '99+' : total}
                     </span>
                 )}

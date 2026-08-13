@@ -3,6 +3,8 @@
 namespace App\Services\Pdf;
 
 use App\Models\Invoice;
+use App\Support\Hijri;
+use Carbon\CarbonInterface;
 use Mpdf\Output\Destination;
 
 /**
@@ -22,12 +24,21 @@ class InvoicePdf extends PdfEngine
     private Invoice $invoice;
 
     /**
-     * @param  array{name: string, tagline: string, phone: string, email: string, address: string}  $school
+     * ZATCA Phase-1 e-invoice facts — empty array hides the QR block.
+     *
+     * @var array{registration_number: string, seller: string, vat_rate: float, vat_amount: string, total_with_vat: string, timestamp: string, qr_png: string}|array{}
      */
-    public function __construct(Invoice $invoice, array $school)
+    private array $zatca;
+
+    /**
+     * @param  array{name: string, tagline: string, phone: string, email: string, address: string}  $school
+     * @param  array{registration_number: string, seller: string, vat_rate: float, vat_amount: string, total_with_vat: string, timestamp: string, qr_png: string}|array{}  $zatca
+     */
+    public function __construct(Invoice $invoice, array $school, array $zatca = [])
     {
         $this->invoice = $invoice;
         $this->school = $school;
+        $this->zatca = $zatca;
     }
 
     /**
@@ -82,8 +93,8 @@ class InvoicePdf extends PdfEngine
         $infoRows = [
             ['Invoice №', $invoice->invoice_number],
             ['Status', ucfirst((string) $invoice->status)],
-            ['Issued', $invoice->created_at?->format('Y-m-d') ?? '—'],
-            ['Due date', $invoice->due_date?->format('Y-m-d') ?? '—'],
+            ['Issued', ($invoice->created_at?->format('Y-m-d') ?? '—').$this->hijriSuffix($invoice->created_at)],
+            ['Due date', ($invoice->due_date?->format('Y-m-d') ?? '—').$this->hijriSuffix($invoice->due_date)],
             ['Plan', $plan?->name ?? '—'],
             ['Semester', $semester?->name ?? '—'],
             ['Paid', $invoice->paid_at?->format('Y-m-d') ?? '—'],
@@ -110,6 +121,25 @@ class InvoicePdf extends PdfEngine
         $totals = '<tr><td class="label">Amount</td><td class="num">'.$amount.' SAR</td></tr>'
             .'<tr><td class="label">Paid</td><td class="num">'.($isPaid ? $amount.' SAR' : '—').'</td></tr>'
             .'<tr class="grand"><td class="label">Balance</td><td class="num">'.$balance.' SAR</td></tr>';
+
+        // ZATCA e-invoice block — QR + the five facts it encodes. Only rendered
+        // when the school has configured a VAT registration number.
+        $zatcaBlock = '';
+        if ($this->zatca !== []) {
+            $z = $this->zatca;
+            $rate = (float) $z['vat_rate'];
+            $vatLabel = $rate > 0 ? sprintf('VAT (%.2f%%)', $rate) : 'VAT (0% — exempt)';
+            $zatcaBlock = '<table class="zatca"><tr>'
+                .'<td class="zatca-qr"><img src="'.$this->esc($z['qr_png']).'" width="120" height="120" alt="ZATCA QR code"></td>'
+                .'<td class="zatca-info">'
+                .'<div class="zatca-title">ZATCA E-Invoice</div>'
+                .'<div><span class="k">Seller</span> '.$this->esc($z['seller']).'</div>'
+                .'<div><span class="k">VAT Registration №</span> '.$this->esc($z['registration_number']).'</div>'
+                .'<div><span class="k">Issued</span> '.$this->esc($z['timestamp']).'</div>'
+                .'<div><span class="k">'.$this->esc($vatLabel).'</span> '.$this->esc($z['vat_amount']).' SAR</div>'
+                .'<div><span class="k">Total (incl. VAT)</span> '.$this->esc($z['total_with_vat']).' SAR</div>'
+                .'</td></tr></table>';
+        }
 
         $generated = 'Generated on '.now()->format('Y-m-d').' · '.$schoolName.' · School Management System';
 
@@ -138,6 +168,11 @@ class InvoicePdf extends PdfEngine
             .totals td { padding: 4pt 6pt; font-size: 9.5pt; }
             .totals td.label { color: #444; }
             .totals tr.grand td { border-top: 1.5pt solid #555; font-weight: bold; font-size: 11pt; }
+            table.zatca { width: 100%; border-collapse: collapse; margin-top: 12pt; }
+            .zatca td { border: 1px solid #c9c9c9; background: #f7f7f7; padding: 6pt; font-size: 9pt; }
+            .zatca td.zatca-qr { width: 132px; text-align: center; vertical-align: middle; }
+            .zatca .zatca-title { font-weight: bold; font-size: 10pt; margin-bottom: 4pt; color: #222; }
+            .zatca .k { font-weight: bold; color: #444; display: inline-block; min-width: 120pt; }
             .thanks { margin-top: 18pt; text-align: center; font-weight: bold; font-size: 10pt; }
             .generated { margin-top: 4pt; text-align: center; font-size: 8pt; color: #888; }
         </style>
@@ -156,6 +191,7 @@ class InvoicePdf extends PdfEngine
                 </tbody>
             </table>
             <table class="totals">{TOTALS}</table>
+            {ZATCA}
             <div class="thanks">{THANKS}</div>
             <div class="generated">{GENERATED}</div>
         </body>
@@ -173,6 +209,7 @@ class InvoicePdf extends PdfEngine
             '{NOTES}' => $notes,
             '{AMOUNT}' => $amount,
             '{TOTALS}' => $totals,
+            '{ZATCA}' => $zatcaBlock,
             '{THANKS}' => $this->esc('Thank you for choosing '.$schoolName.'.'),
             '{GENERATED}' => $this->esc($generated),
         ]);
@@ -192,6 +229,13 @@ class InvoicePdf extends PdfEngine
         $mpdf->WriteHTML($this->html());
 
         return $mpdf->Output('', Destination::STRING_RETURN);
+    }
+
+    private function hijriSuffix(?CarbonInterface $date): string
+    {
+        $hijri = $date ? Hijri::format($date) : null;
+
+        return $hijri ? ' ('.$hijri.')' : '';
     }
 
     private function methodLabel(string $method): string

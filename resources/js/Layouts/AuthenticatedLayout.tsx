@@ -67,7 +67,7 @@ function SidebarContent({
 
     return (
         <>
-            <div className="flex h-16 shrink-0 items-center gap-3 border-b border-white/10 px-5">
+            <div className="app-sidebar-brand flex h-16 shrink-0 items-center gap-3 border-b border-white/10 px-5">
                 <Link
                     href="/"
                     onClick={onNavigate}
@@ -76,7 +76,7 @@ function SidebarContent({
                 >
                     <ApplicationLogo className="h-9 w-auto text-[var(--app-accent)]" />
                 </Link>
-                <div className="min-w-0">
+                <div className="sidebar-brand-text min-w-0">
                     <p className="truncate text-sm font-semibold text-white">
                         {schoolName}
                     </p>
@@ -97,11 +97,11 @@ function SidebarContent({
             </div>
 
             <nav
-                className="flex-1 space-y-5 overflow-y-auto overscroll-contain px-3 py-4"
+                className="app-sidebar-links flex-1 space-y-5 overflow-y-auto overscroll-contain px-3 py-4"
                 aria-label="Primary navigation"
             >
                 <div>
-                    <p className="px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-white/30">
+                    <p className="sidebar-group-label px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-white/30">
                         Overview
                     </p>
                     <div className="mt-1 space-y-0.5">
@@ -130,7 +130,7 @@ function SidebarContent({
 
                 {groupedLinks.map((group) => (
                     <div key={group.id}>
-                        <p className="px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-white/30">
+                        <p className="sidebar-group-label px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-white/30">
                             {group.label}
                         </p>
                         <div className="mt-1 space-y-0.5">
@@ -152,11 +152,11 @@ function SidebarContent({
             </nav>
 
             <div className="shrink-0 border-t border-white/10 p-3">
-                <div className="flex items-center gap-3 rounded-xl px-2 py-2">
+                <div className="app-sidebar-user flex items-center gap-3 rounded-xl px-2 py-2">
                     <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--app-accent-soft)] text-sm font-semibold text-[var(--app-accent-hover)]">
                         {user.name.charAt(0).toUpperCase()}
                     </div>
-                    <div className="min-w-0 flex-1">
+                    <div className="sidebar-user-text min-w-0 flex-1">
                         <p className="truncate text-sm font-medium text-white">{user.name}</p>
                         <p className="truncate text-[11px] text-white/40">{user.email}</p>
                     </div>
@@ -191,6 +191,20 @@ function AuthenticatedShell({
     const { auth, can, school_name: schoolName } = usePage<PageProps>().props;
     const { snapshot } = useUnread();
     const user = auth.user;
+
+    // The dashboard entrance plays once per session (design system §8.2) —
+    // the shell survives Inertia navigations, so a sessionStorage flag keeps
+    // the rise/fade from re-triggering on every internal page load.
+    const [entrancePlayed] = useState(() => {
+        if (typeof window === 'undefined') {
+            return true;
+        }
+        const played = window.sessionStorage.getItem('app-entrance-played') === '1';
+        if (!played) {
+            window.sessionStorage.setItem('app-entrance-played', '1');
+        }
+        return played;
+    });
 
     const [sidebarOpen, setSidebarOpen] = useState(false);
 
@@ -231,9 +245,9 @@ function AuthenticatedShell({
                 Skip to main content
             </a>
 
-            {/* Desktop sidebar */}
+            {/* Desktop sidebar — 240u wide; icon-only rail on tablet */}
             <aside
-                className="fixed inset-y-0 start-0 z-40 hidden w-64 flex-col border-e border-white/10 bg-black/60 backdrop-blur-2xl lg:flex"
+                className="app-sidebar fixed inset-y-0 start-0 z-40 hidden flex-col border-e border-white/10 bg-black/60 backdrop-blur-2xl md:flex"
                 aria-label="Workspace navigation"
             >
                 <SidebarContent
@@ -249,7 +263,7 @@ function AuthenticatedShell({
             <Dialog
                 open={sidebarOpen}
                 onClose={() => setSidebarOpen(false)}
-                className="relative z-50 lg:hidden"
+                className="relative z-50 md:hidden"
             >
                 <DialogBackdrop
                     transition
@@ -273,14 +287,14 @@ function AuthenticatedShell({
                 </div>
             </Dialog>
 
-            {/* Top bar */}
-            <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-white/10 bg-black/40 px-4 backdrop-blur-xl lg:ps-80 lg:pe-8">
+            {/* Top bar — 64u tall */}
+            <header className="app-topbar sticky top-0 z-30 flex items-center gap-3 border-b border-white/10 bg-black/40 px-4 backdrop-blur-xl md:ps-[var(--sidebar-width)] lg:pe-8">
                 <button
                     type="button"
                     onClick={() => setSidebarOpen((open) => !open)}
                     aria-expanded={sidebarOpen}
                     aria-controls="mobile-navigation"
-                    className="rounded-lg p-2 text-white/70 transition hover:bg-white/5 hover:text-white lg:hidden"
+                    className="rounded-lg p-2 text-white/70 transition hover:bg-white/5 hover:text-white md:hidden"
                     aria-label={sidebarOpen ? 'Close navigation' : 'Open navigation'}
                 >
                     <svg aria-hidden="true" className="h-6 w-6" fill="none" viewBox="0 0 24 24" strokeWidth={1.6} stroke="currentColor">
@@ -325,10 +339,12 @@ function AuthenticatedShell({
             <main
                 id="main-content"
                 tabIndex={-1}
-                className="min-w-0 overflow-x-clip px-4 pb-16 pt-6 sm:px-8 lg:ps-80 lg:pe-10"
+                className="min-w-0 overflow-x-clip px-4 pb-16 pt-6 sm:px-8 md:ps-[var(--sidebar-width)] lg:pe-10"
             >
-                {header && <div className="mb-6">{header}</div>}
-                {children}
+                <div className={entrancePlayed ? '' : 'entrance-rise'}>
+                    {header && <div className="mb-6">{header}</div>}
+                    {children}
+                </div>
             </main>
 
             <FlashMessage />

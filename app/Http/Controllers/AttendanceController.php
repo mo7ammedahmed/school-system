@@ -8,6 +8,9 @@ use App\Models\SchoolClass;
 use App\Models\Semester;
 use App\Models\Student;
 use App\Models\Teacher;
+use App\Models\TimetableEntry;
+use App\Services\ParentAlerts;
+use App\Support\Hijri;
 use App\Support\ResolvesVisibleStudents;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -35,13 +38,19 @@ class AttendanceController extends Controller
 
         $classId = $request->integer('school_class_id', $classes->first()['id'] ?? 0);
         $date = $request->date('date') ?? today();
+        // 0 = whole-day register; 1…12 = a specific timetable period.
+        $period = $request->integer('period', 0);
 
         $this->authorizeClass($classId);
 
         $roster = $this->roster($classId);
+        // whereDate keeps the lookup driver-agnostic: the stored column
+        // carries a time component on SQLite that a bare string compare would
+        // miss.
         $existing = Attendance::query()
             ->where('school_class_id', $classId)
-            ->where('attendance_date', $date->toDateString())
+            ->whereDate('attendance_date', $date)
+            ->where('period', $period)
             ->get()
             ->keyBy('student_id');
 
@@ -50,7 +59,19 @@ class AttendanceController extends Controller
             'filters' => [
                 'school_class_id' => (string) $classId,
                 'date' => $date->toDateString(),
+                'period' => (string) $period,
             ],
+            // The class's timetable periods for the selected weekday — lets a
+            // teacher mark per-period attendance without guessing slot numbers.
+            'periods' => TimetableEntry::query()
+                ->where('school_class_id', $classId)
+                ->where('day_of_week', $date->dayOfWeek + 1)
+                ->distinct()
+                ->orderBy('period')
+                ->pluck('period')
+                ->map(fn ($value) => (int) $value)
+                ->all(),
+            'hijri_date' => Hijri::format($date),
             'roster' => $roster->map(fn (Student $student) => [
                 'student_id' => $student->id,
                 'student_number' => $student->student_number,
@@ -69,6 +90,7 @@ class AttendanceController extends Controller
         $validated = $request->validate([
             'school_class_id' => ['required', 'integer', 'exists:school_classes,id'],
             'date' => ['required', 'date'],
+            'period' => ['nullable', 'integer', 'min:0', 'max:12'],
             'attendance' => ['required', 'array'],
             'attendance.*.student_id' => ['required', 'integer', 'exists:students,id'],
             'attendance.*.status' => ['required', 'in:'.implode(',', self::STATUSES)],
@@ -79,6 +101,7 @@ class AttendanceController extends Controller
 
         $date = $validated['date'];
         $classId = (int) $validated['school_class_id'];
+        $period = (int) ($validated['period'] ?? 0);
 
         // Bucket the record into the semester that actually contains the
         // marked date (falling back to the active one), so back-filling an
@@ -87,6 +110,8 @@ class AttendanceController extends Controller
             ->whereDate('starts_at', '<=', $date)
             ->whereDate('ends_at', '>=', $date)
             ->first() ?? Semester::active();
+
+        $className = SchoolClass::find($classId)?->name ?? 'Class';
 
         foreach ($validated['attendance'] as $row) {
             $studentId = (int) $row['student_id'];
@@ -102,6 +127,7 @@ class AttendanceController extends Controller
                 ->where('student_id', $studentId)
                 ->where('school_class_id', $classId)
                 ->whereDate('attendance_date', $date)
+                ->where('period', $period)
                 ->first();
 
             $attributes = [
@@ -117,11 +143,22 @@ class AttendanceController extends Controller
                     'student_id' => $studentId,
                     'school_class_id' => $classId,
                     'attendance_date' => $date,
+                    'period' => $period,
                 ]);
+            }
+
+            // Parent alert on the transition into absence only — re-saving an
+            // already-absent roster never spams the parent with another SMS.
+            if ($row['status'] === 'absent' && $existing?->status !== 'absent') {
+                $student = Student::find($studentId);
+
+                if ($student) {
+                    ParentAlerts::absence($student, $date, $className, $period);
+                }
             }
         }
 
-        return Redirect::back()->with('success', 'Attendance saved for '.$date.'.');
+        return Redirect::back()->with('success', 'Attendance saved for '.$date.($period > 0 ? " · Period {$period}" : '').'.');
     }
 
     /**
@@ -149,7 +186,17 @@ class AttendanceController extends Controller
                 ->orderByDesc('attendance_date')
                 ->orderByDesc('id')
                 ->take(30)
-                ->get();
+                ->get()
+                ->map(fn (Attendance $a) => [
+                    'id' => $a->id,
+                    'attendance_date' => $a->attendance_date->toDateString(),
+                    'hijri_date' => Hijri::format($a->attendance_date),
+                    'period' => $a->period,
+                    'status' => $a->status,
+                    'remark' => $a->remark,
+                    'class_name' => $a->schoolClass?->name ?? '—',
+                ])
+                ->values();
 
             $total = max($semesterRecords->count(), 1);
             $present = $semesterRecords->where('status', 'present')->count();
@@ -171,13 +218,7 @@ class AttendanceController extends Controller
                     'total_days' => $semesterRecords->count(),
                     'attendance_rate' => round((($present + $late + $excused) / $total) * 100, 1),
                 ],
-                'recent' => $recent->map(fn (Attendance $a) => [
-                    'id' => $a->id,
-                    'attendance_date' => $a->attendance_date->toDateString(),
-                    'status' => $a->status,
-                    'remark' => $a->remark,
-                    'class_name' => $a->schoolClass?->name ?? '—',
-                ])->values(),
+                'recent' => $recent,
             ];
         })->values();
 

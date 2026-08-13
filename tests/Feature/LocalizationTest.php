@@ -43,7 +43,7 @@ class LocalizationTest extends TestCase
                 ->component('Welcome')
                 ->where('theme.lang', 'ar')
                 ->where('theme.school_name', 'مدرسة النور')
-                ->where('theme.welcome_headline_1', 'التعلم')
+                ->where('theme.welcome_headline_1', 'النور')
                 ->where('theme.about_heading', 'نصنع الغد اليوم')
                 ->where('theme.nav_home', 'الرئيسية'));
     }

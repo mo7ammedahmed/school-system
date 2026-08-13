@@ -40,6 +40,10 @@ class ThemeController extends Controller
             'school_phone' => ['nullable', 'string', 'max:30'],
             'school_email' => ['nullable', 'email', 'max:120'],
             'school_address' => ['nullable', 'string', 'max:255'],
+            // ZATCA e-invoicing — the registration number switches the invoice
+            // QR on; the rate is the VAT percentage on tuition (0 = exempt).
+            'vat_registration_number' => ['nullable', 'string', 'max:30'],
+            'vat_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'meta_description' => ['nullable', 'string', 'max:320'],
             'meta_keywords' => ['nullable', 'string', 'max:500'],
             'primary_color' => ['required', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],
@@ -84,6 +88,14 @@ class ThemeController extends Controller
         // from content)" — skip it so the stored value never locks the site.
         if (empty($validated['site_language'])) {
             unset($validated['site_language']);
+        }
+
+        // An empty VAT rate means "leave it as it was" (keeps the default of
+        // 15% until the school decides); type 0 explicitly for exempt. Uses
+        // array_key_exists because the empty-string→null middleware makes
+        // isset() useless here.
+        if (array_key_exists('vat_rate', $validated) && ($validated['vat_rate'] === '' || $validated['vat_rate'] === null)) {
+            unset($validated['vat_rate']);
         }
 
         $scalar = array_filter($validated, fn ($v) => ! is_object($v) && ! is_array($v));

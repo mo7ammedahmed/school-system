@@ -12,6 +12,8 @@ use App\Models\User;
 use App\Notifications\SystemAlertNotification;
 use App\Services\Pdf\InvoicePdf;
 use App\Services\Pdf\LedgerPdf;
+use App\Services\Zatca\ZatcaQrCode;
+use App\Support\Hijri;
 use App\Support\ResolvesVisibleStudents;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -92,6 +94,14 @@ class InvoiceController extends Controller
             'canShareLink' => $user->can('payments.pay')
                 || $user->can('invoices.manage')
                 || $user->can('finance.view'),
+            // ZATCA Phase-1 e-invoice QR (null until the school configures a
+            // VAT registration number).
+            'zatca' => ZatcaQrCode::viewData($invoice),
+            // Umm al-Qura dates next to the Gregorian issued/due dates.
+            'hijri' => [
+                'issued' => $invoice->created_at ? Hijri::format($invoice->created_at) : null,
+                'due' => $invoice->due_date ? Hijri::format($invoice->due_date) : null,
+            ],
         ]);
     }
 
@@ -119,7 +129,7 @@ class InvoiceController extends Controller
             'phone' => (string) (Setting::get('school_phone') ?? ''),
             'email' => (string) (Setting::get('school_email') ?? ''),
             'address' => (string) (Setting::get('school_address') ?? ''),
-        ]);
+        ], ZatcaQrCode::pdfData($invoice) ?? []);
 
         $binary = $pdf->output();
 

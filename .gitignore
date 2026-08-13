@@ -17,6 +17,7 @@
 /node_modules
 /playwright-report
 /test-results
+/database/*.sqlite
 /public/build
 /public/fonts-manifest.dev.json
 /public/hot
@@ -28,3 +29,7 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+/.claude
+/.remember
+/docs
+/design-system

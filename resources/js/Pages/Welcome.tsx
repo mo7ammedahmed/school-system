@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { Fragment, ReactNode } from 'react';
+import Accreditations from '@/Components/Public/Accreditations';
 import CampusScene from '@/Components/Public/CampusScene';
 import CtaBand from '@/Components/Public/CtaBand';
 import PublicFooter from '@/Components/Public/PublicFooter';
@@ -9,6 +10,10 @@ import Reveal from '@/Components/Public/Reveal';
 import SectionHeader from '@/Components/Public/SectionHeader';
 import SeoHead from '@/Components/Public/SeoHead';
 import StatsBand from '@/Components/Public/StatsBand';
+import { Parallax, RevealOnScroll } from '@/Components/Public/ScrollCinema';
+import EntranceAnim from '@/Components/ui/EntranceAnim';
+import GhostLink from '@/Components/ui/GhostLink';
+import Pill from '@/Components/ui/Pill';
 import { PageProps, Program, ThemeSettings, WelcomeAssets } from '@/types';
 
 const Arrow = () => (
@@ -115,7 +120,7 @@ export default function Welcome({
                         description={theme.explore_description}
                     />
 
-                    <div className="border-t border-[var(--public-ink)]/20">
+                    <div className="border-t border-white/15">
                         {pathways.map((pathway, index) => (
                             <Reveal key={pathway.title} delay={index * 70}>
                                 <Link href={pathway.href} className="public-pathway-link">
@@ -134,13 +139,13 @@ export default function Welcome({
                                         </svg>
                                     </span>
                                     <span className="min-w-0 flex-1">
-                                        <span className="public-kicker text-[var(--public-ink)]/55">
+                                        <span className="public-kicker text-white/55">
                                             {pathway.eyebrow}
                                         </span>
-                                        <span className="mt-2 block font-[var(--public-font-display)] text-3xl font-medium leading-none text-[var(--public-ink)] sm:text-4xl">
+                                        <span className="mt-2 block font-[var(--public-font-display)] text-3xl font-medium leading-none text-[var(--public-ivory)] sm:text-4xl">
                                             {pathway.title}
                                         </span>
-                                        <span className="mt-3 block max-w-xl text-base leading-relaxed text-[var(--public-ink)]/70">
+                                        <span className="mt-3 block max-w-xl text-base leading-relaxed text-white/70">
                                             {pathway.body}
                                         </span>
                                     </span>
@@ -154,35 +159,35 @@ export default function Welcome({
                 </div>
 
                 {programs.length > 0 && (
-                    <div className="mt-24 border-t border-[var(--public-ink)]/20 pt-10">
+                    <div className="mt-24 border-t border-white/15 pt-10">
                         <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
                             <div>
-                                <p className="public-kicker text-[var(--public-ink)]/55">
+                                <p className="public-kicker text-white/55">
                                     {copy.stagesEyebrow}
                                 </p>
-                                <h3 className="mt-3 max-w-2xl font-[var(--public-font-display)] text-4xl font-medium leading-none text-[var(--public-ink)] sm:text-5xl">
+                                <h3 className="mt-3 max-w-2xl font-[var(--public-font-display)] text-4xl font-medium leading-none text-[var(--public-ivory)] sm:text-5xl">
                                     {copy.stagesTitle}
                                 </h3>
                             </div>
-                            <Link href={route('programs')} className="public-inline-link text-[var(--public-ink)]">
+                            <Link href={route('programs')} className="public-inline-link text-[var(--public-ivory)]">
                                 {copy.viewAll}
                                 <Arrow />
                             </Link>
                         </div>
 
-                        <div className="mt-10 grid gap-px bg-[var(--public-ink)]/15 sm:grid-cols-2 lg:grid-cols-3">
+                        <div className="mt-10 grid gap-px bg-white/15 sm:grid-cols-2 lg:grid-cols-3">
                             {programs.slice(0, 6).map((program) => (
                                 <Link
                                     key={program.name}
                                     href={route('programs.show', { grade: program.name })}
-                                    className="group bg-[var(--public-ivory)] p-6 transition-colors duration-200 hover:bg-white"
+                                    className="public-program-tile bg-[var(--public-ivory)] p-6"
                                 >
                                     <span className="block font-[var(--public-font-display)] text-3xl font-medium text-[var(--public-ink)]">
                                         {program.name}
                                     </span>
-                                    <span className="mt-3 flex items-center justify-between gap-3 font-[var(--public-font-utility)] text-xs uppercase tracking-[0.14em] text-[var(--public-ink)]/60">
+                                    <span className="mt-3 flex items-center justify-between gap-3 font-[var(--public-font-utility)] text-xs uppercase tracking-[0.14em] text-black/60">
                                         {program.classes} {copy.classes}
-                                        <span className="transition-transform duration-200 group-hover:translate-x-1 rtl:group-hover:-translate-x-1">
+                                        <span className="public-program-tile-arrow">
                                             <Arrow />
                                         </span>
                                     </span>
@@ -224,58 +229,66 @@ export default function Welcome({
                     <CampusScene theme={theme} assetUrls={assetUrls} />
 
                     <div className="public-home-hero-inner">
-                        <div className="public-home-copy">
-                            <p className="public-kicker text-[var(--public-brass)]">
-                                <span className="h-px w-10 bg-[var(--public-brass)]" aria-hidden="true" />
-                                {copy.heroEyebrow}
-                            </p>
-                            <h1 id="home-title" className="public-home-title">
-                                <span>{theme.welcome_headline_1}</span>
-                                <span className="text-[var(--public-brass)]">
-                                    {theme.welcome_headline_2}
-                                </span>
-                                <span>{theme.welcome_headline_3}</span>
-                            </h1>
-                            {theme.welcome_description && (
-                                <p className="public-home-lede">{theme.welcome_description}</p>
-                            )}
-                            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                                <Link href={route('programs')} className="public-primary-button justify-center">
-                                    {copy.programsAction}
-                                    <Arrow />
-                                </Link>
-                                <Link href={route('contact')} className="public-ghost-button">
-                                    {copy.visitAction}
-                                </Link>
-                            </div>
+                    <EntranceAnim className="public-home-copy">
+                        <p className="public-kicker text-[var(--public-brass)]">
+                            <span className="h-px w-10 bg-[var(--public-brass)]" aria-hidden="true" />
+                            {copy.heroEyebrow}
+                        </p>
+                        <h1 id="home-title" className="public-home-title">
+                            <Parallax factor={0.22} className="public-title-slot">
+                                <span className="public-title-word">{theme.welcome_headline_1}</span>
+                            </Parallax>
+                            <Parallax factor={0.38} className="public-title-slot">
+                                <span className="public-title-word">{theme.welcome_headline_2}</span>
+                            </Parallax>
+                            <Parallax factor={0.54} className="public-title-slot">
+                                <span className="public-title-word">{theme.welcome_headline_3}</span>
+                            </Parallax>
+                        </h1>
+                        {theme.welcome_description && (
+                            <Parallax factor={0.3} maxShift={60} className="public-home-lede">
+                                <p>{theme.welcome_description}</p>
+                            </Parallax>
+                        )}
+                        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                            <Pill href={route('programs')} className="justify-center">
+                                {copy.programsAction}
+                                <Arrow />
+                            </Pill>
+                            <GhostLink href={route('contact')}>
+                                {copy.visitAction}
+                            </GhostLink>
                         </div>
+                    </EntranceAnim>
 
-                        <aside className="public-home-aside" aria-label={copy.admissionsOpen}>
-                            <div className="public-admissions-marker">
-                                <span className="public-admissions-pulse" aria-hidden="true" />
-                                <span>{copy.admissionsOpen}</span>
-                                <strong>{yearLabel}</strong>
-                            </div>
-
-                            {theme.show_hero_stats && (
-                                <div className="mt-8 grid grid-cols-3 gap-3 border-t border-white/15 pt-6">
-                                    {[
-                                        [theme.stat_students_value, theme.stat_students_label],
-                                        [theme.stat_years_value, theme.stat_years_label],
-                                        [theme.stat_pass_rate_value, theme.stat_pass_rate_label],
-                                    ].map(([value, label]) => (
-                                        <div key={label} className="min-w-0">
-                                            <p className="font-[var(--public-font-display)] text-2xl font-semibold tabular-nums text-[var(--public-ivory)] sm:text-3xl">
-                                                {value}
-                                            </p>
-                                            <p className="mt-1 break-words font-[var(--public-font-utility)] text-[10px] uppercase leading-relaxed tracking-[0.1em] text-white/60">
-                                                {label}
-                                            </p>
-                                        </div>
-                                    ))}
+                        <Parallax factor={0.16} maxShift={70} className="public-home-aside">
+                            <aside aria-label={copy.admissionsOpen}>
+                                <div className="public-admissions-marker">
+                                    <span className="public-admissions-pulse" aria-hidden="true" />
+                                    <span>{copy.admissionsOpen}</span>
+                                    <strong>{yearLabel}</strong>
                                 </div>
-                            )}
-                        </aside>
+
+                                {theme.show_hero_stats && (
+                                    <div className="mt-8 grid grid-cols-3 gap-3 border-t border-white/15 pt-6">
+                                        {[
+                                            [theme.stat_students_value, theme.stat_students_label],
+                                            [theme.stat_years_value, theme.stat_years_label],
+                                            [theme.stat_pass_rate_value, theme.stat_pass_rate_label],
+                                        ].map(([value, label], index) => (
+                                            <RevealOnScroll
+                                                key={label}
+                                                delay={index * 130}
+                                                className="public-hero-stat"
+                                            >
+                                                <p className="public-hero-stat-value">{value}</p>
+                                                <p className="public-hero-stat-label">{label}</p>
+                                            </RevealOnScroll>
+                                        ))}
+                                    </div>
+                                )}
+                            </aside>
+                        </Parallax>
 
                         {theme.show_explore_section && (
                             <a href="#explore" className="public-scroll-link">
@@ -287,6 +300,8 @@ export default function Welcome({
                         )}
                     </div>
                 </section>
+
+                <Accreditations theme={theme} />
 
                 {order
                     .filter((key) => key !== 'hero')

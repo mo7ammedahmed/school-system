@@ -21,7 +21,10 @@ interface RosterRow {
 
 interface IndexProps {
     classes: { id: number; name: string }[];
-    filters: { school_class_id: string; date: string };
+    filters: { school_class_id: string; date: string; period: string };
+    // Timetable periods available for the selected class + weekday (1…12).
+    periods: number[];
+    hijri_date: string | null;
     roster: RosterRow[];
 }
 
@@ -36,14 +39,22 @@ const statusOptions: {
     { value: 'absent', label: 'Absent', tone: 'danger' },
 ];
 
-export default function Index({ classes, filters, roster }: IndexProps) {
+export default function Index({
+    classes,
+    filters,
+    periods,
+    hijri_date,
+    roster,
+}: IndexProps) {
     const { data, setData, post, processing } = useForm<{
         school_class_id: string;
         date: string;
+        period: string;
         attendance: RosterRow[];
     }>({
         school_class_id: filters.school_class_id,
         date: filters.date,
+        period: filters.period ?? '0',
         attendance: roster,
     });
 
@@ -59,6 +70,7 @@ export default function Index({ classes, filters, roster }: IndexProps) {
     const selectContext = (next: {
         school_class_id: string;
         date: string;
+        period?: string;
     }) => {
         router.get(route('attendance.index'), next, {
             preserveState: false,
@@ -134,6 +146,33 @@ export default function Index({ classes, filters, roster }: IndexProps) {
                             }
                             className="mt-1 block w-full"
                         />
+                        {hijri_date && (
+                            <p className="mt-1 text-xs text-white/40">
+                                {hijri_date}
+                            </p>
+                        )}
+                    </div>
+                    <div className="records-filter-field">
+                        <InputLabel htmlFor="period" value="Period" />
+                        <Select
+                            id="period"
+                            value={filters.period ?? '0'}
+                            onChange={(event) =>
+                                selectContext({
+                                    school_class_id: filters.school_class_id,
+                                    date: filters.date,
+                                    period: event.target.value,
+                                })
+                            }
+                            className="mt-1 w-full"
+                        >
+                            <option value="0">Whole day</option>
+                            {periods.map((period) => (
+                                <option key={period} value={period}>
+                                    Period {period}
+                                </option>
+                            ))}
+                        </Select>
                     </div>
                     <div className="flex flex-wrap gap-2" aria-label="Attendance totals">
                         {counts.map((item) => (
@@ -149,7 +188,9 @@ export default function Index({ classes, filters, roster }: IndexProps) {
                     recordLabel={roster.length === 1 ? 'student in roster' : 'students in roster'}
                     total={roster.length}
                     minWidthClassName="min-w-[54rem]"
-                    hint={`${selectedClass?.name ?? 'Selected class'} · ${filters.date}`}
+                    hint={`${selectedClass?.name ?? 'Selected class'} · ${filters.date}${
+                        Number(filters.period) > 0 ? ` · Period ${filters.period}` : ''
+                    }${hijri_date ? ` · ${hijri_date}` : ''}`}
                 >
                     <thead>
                         <tr>

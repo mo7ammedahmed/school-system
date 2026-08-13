@@ -36,6 +36,19 @@ interface ShowProps {
     };
     canManage: boolean;
     canShareLink: boolean;
+    hijri: {
+        issued: string | null;
+        due: string | null;
+    };
+    zatca: {
+        seller: string;
+        registration_number: string;
+        vat_rate: number;
+        vat_amount: string;
+        total_with_vat: string;
+        timestamp: string;
+        qr_svg: string;
+    } | null;
 }
 
 const statusStyle: Record<InvoiceStatus, string> = {
@@ -85,7 +98,15 @@ const fmtDate = (value?: string | null) => {
 const money = (value: string | number) =>
     `${Number(value).toLocaleString('en-US')} SAR`;
 
-function Meta({ label, value }: { label: string; value?: string | null }) {
+function Meta({
+    label,
+    value,
+    sub,
+}: {
+    label: string;
+    value?: string | null;
+    sub?: string | null;
+}) {
     if (!value) return null;
 
     return (
@@ -94,6 +115,9 @@ function Meta({ label, value }: { label: string; value?: string | null }) {
                 {label}
             </p>
             <p className="mt-0.5 text-sm font-medium text-[#111827]">{value}</p>
+            {sub && (
+                <p className="text-[11px] text-[#9ca3af]">{sub}</p>
+            )}
         </div>
     );
 }
@@ -103,6 +127,8 @@ export default function Show({
     school,
     canManage,
     canShareLink,
+    hijri,
+    zatca,
 }: ShowProps) {
     const student = invoice.student;
     const guardian = student?.guardian;
@@ -356,10 +382,12 @@ export default function Show({
                                 <Meta
                                     label="Issued"
                                     value={fmtDate(invoice.created_at)}
+                                    sub={hijri?.issued ?? null}
                                 />
                                 <Meta
                                     label="Due date"
                                     value={fmtDate(invoice.due_date)}
+                                    sub={hijri?.due ?? null}
                                 />
                                 <Meta
                                     label="Plan"
@@ -487,6 +515,52 @@ export default function Show({
                                 </div>
                             </div>
                         </div>
+
+                        {/* ZATCA Phase-1 e-invoice — QR + the five facts it
+                            encodes. Rendered only when the school has
+                            configured a VAT registration number. */}
+                        {zatca && (
+                            <div className="mt-8 flex flex-wrap items-stretch gap-5 rounded-xl border border-[#e5e7eb] bg-[#f9fafb] p-5">
+                                <div
+                                    className="zatca-qr shrink-0 self-center rounded-lg bg-white p-2 shadow-sm"
+                                    dangerouslySetInnerHTML={{
+                                        __html: zatca.qr_svg,
+                                    }}
+                                />
+                                <div className="min-w-[240px] flex-1 text-sm text-[#4b5563]">
+                                    <p className="text-[11px] uppercase tracking-widest text-[#6b7280]">
+                                        ZATCA E-Invoice
+                                    </p>
+                                    <p className="mt-1 font-semibold text-[#111827]">
+                                        {zatca.seller}
+                                    </p>
+                                    <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+                                        <dt className="text-[#6b7280]">VAT Registration №</dt>
+                                        <dd className="font-medium text-[#111827]">
+                                            {zatca.registration_number}
+                                        </dd>
+                                        <dt className="text-[#6b7280]">Issued</dt>
+                                        <dd className="font-medium text-[#111827]">
+                                            {zatca.timestamp}
+                                        </dd>
+                                        <dt className="text-[#6b7280]">
+                                            VAT (
+                                            {zatca.vat_rate > 0
+                                                ? `${zatca.vat_rate}%`
+                                                : '0% — exempt'}
+                                            )
+                                        </dt>
+                                        <dd className="font-medium text-[#111827]">
+                                            {money(zatca.vat_amount)}
+                                        </dd>
+                                        <dt className="text-[#6b7280]">Total (incl. VAT)</dt>
+                                        <dd className="font-medium text-[#111827]">
+                                            {money(zatca.total_with_vat)}
+                                        </dd>
+                                    </dl>
+                                </div>
+                            </div>
+                        )}
 
                         {/* Footer */}
                         <div className="mt-10 border-t border-[#e5e7eb] pt-6 text-center">

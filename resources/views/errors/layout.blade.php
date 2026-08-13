@@ -7,12 +7,12 @@
         <title>@yield('title', 'Error') · {{ $theme['school_name'] ?? config('app.name') }}</title>
 
         <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=Readex+Pro:300,400,500,600,700|noto-sans-arabic:400,500,600,700&display=swap" rel="stylesheet">
+        <link href="https://fonts.bunny.net/css?family=Manrope:400,500,600,700,800|IBM+Plex+Sans+Arabic:400,500,600,700&display=swap" rel="stylesheet">
 
         <style>
             :root {
                 --primary: {{ $theme['primary_color'] ?? '#3b82f6' }};
-                --accent: {{ $theme['accent_color'] ?? '#f59e0b' }};
+                --accent: {{ $theme['accent_color'] ?? '#d9b463' }};
             }
 
             * {
@@ -30,7 +30,7 @@
                 padding: 6rem 1.5rem 3rem;
                 background: #050505;
                 color: #f5f5f4;
-                font-family: 'Readex Pro', 'Noto Sans Arabic', system-ui, -apple-system, sans-serif;
+                font-family: 'Manrope', 'IBM Plex Sans Arabic', system-ui, -apple-system, sans-serif;
                 text-align: center;
                 overflow-x: hidden;
                 background-image:

@@ -14,6 +14,8 @@
 :root {
     /* --- Primitives --- */
     --primitive-color-black: #000000;
+    --primitive-color-warm-black: #0d0b09;
+    --primitive-color-warm-black-elevated: #14110d;
     --primitive-color-white: #ffffff;
     --primitive-color-brass-300: #ead9b4;
     --primitive-color-brass-400: #d4af7a;
@@ -41,6 +43,7 @@
     --primitive-color-white-a-35: rgba(255, 255, 255, 0.35);
     --primitive-color-white-a-40: rgba(255, 255, 255, 0.40);
     --primitive-color-white-a-45: rgba(255, 255, 255, 0.45);
+    --primitive-color-white-a-48: rgba(255, 255, 255, 0.48);
     --primitive-color-white-a-50: rgba(255, 255, 255, 0.50);
     --primitive-color-white-a-55: rgba(255, 255, 255, 0.55);
     --primitive-color-white-a-60: rgba(255, 255, 255, 0.60);
@@ -64,10 +67,10 @@
     --primitive-duration-normal: 200ms;
     --primitive-duration-slow: 300ms;
 
-    --primitive-font-family-heading: 'Instrument Serif', ui-serif, Georgia, serif;
-    --primitive-font-family-body: 'Barlow', ui-sans-serif, system-ui, sans-serif;
-    --primitive-font-family-arabic-heading: 'Amiri', 'Instrument Serif', serif;
-    --primitive-font-family-arabic-body: 'Noto Sans Arabic', 'Barlow', sans-serif;
+    --primitive-font-family-heading: 'Manrope', 'IBM Plex Sans Arabic', system-ui, sans-serif;
+    --primitive-font-family-body: 'Manrope', 'IBM Plex Sans Arabic', system-ui, sans-serif;
+    --primitive-font-family-arabic-heading: 'IBM Plex Sans Arabic', 'Manrope', system-ui, sans-serif;
+    --primitive-font-family-arabic-body: 'IBM Plex Sans Arabic', 'Manrope', system-ui, sans-serif;
 }
 
 /* --- Semantic + component (app shell only — the public Welcome page keeps
@@ -76,11 +79,20 @@
 .auth-shell {
     color-scheme: dark;
 
-    --app-bg: var(--primitive-color-black);
+    /* Cinematic unit engine — 1u = 1/1000 of the viewport height, so shell
+       geometry (sidebar 240u, top bar 64u) scales with the screen. */
+    --u: calc(100svh / 1000);
+    --h: calc(100svh / 1000);
+    --sidebar-width: calc(var(--u) * 240);
+    --topbar-height: calc(var(--u) * 64);
+
+    --app-bg: var(--primitive-color-warm-black);
     --app-fg: var(--primitive-color-white-a-90);
     --app-fg-soft: var(--primitive-color-white-a-70);
     --app-fg-muted: var(--primitive-color-white-a-50);
-    --app-fg-faint: var(--primitive-color-white-a-35);
+    /* White at 48% over the warm-black canvas ≈ 4.9:1 — the quietest text
+       level that still meets WCAG AA for normal text (was 35% ≈ 3.5:1). */
+    --app-fg-faint: var(--primitive-color-white-a-48);
 
     --app-accent: var(--school-accent, var(--primitive-color-brass-400));
     /* Derived from the accent so any admin-chosen colour stays coherent. */
@@ -88,14 +100,21 @@
     --app-accent-active: color-mix(in srgb, var(--app-accent) 78%, black);
     --app-accent-soft: color-mix(in srgb, var(--app-accent) 16%, transparent);
 
-    --app-danger: var(--primitive-color-danger-400);
-    --app-success: var(--primitive-color-success-400);
-    --app-warning: var(--primitive-color-warning-400);
-    --app-info: var(--primitive-color-info-400);
+    /* Functional status colors — deliberately desaturated so they never
+       fight the brass brand accent (cinematic design-system spec). */
+    --app-ok: #6fae7c;      /* attendance present, paid invoice */
+    --app-warn: #d9a441;    /* pending payment, low attendance */
+    --app-danger: #c96a5a;  /* absence alert, overdue invoice (text on dark) */
+    /* Deeper danger for solid fills that carry white text — white on
+       #a84d3f is ≈ 4.9:1, where the regular danger (3.9:1) would fail. */
+    --app-danger-strong: #a84d3f;
+    --app-success: var(--app-ok);
+    --app-warning: var(--app-warn);
+    --app-info: #8fb3d9;
 
     --app-glass: var(--primitive-color-white-a-01);
     --app-glass-strong: var(--primitive-color-white-a-04);
-    --app-surface: var(--primitive-color-white-a-04);
+    --app-surface: var(--primitive-color-warm-black-elevated);
     --app-hover: var(--primitive-color-white-a-05);
     --app-border: var(--primitive-color-white-a-08);
     --app-border-strong: var(--primitive-color-white-a-15);
@@ -149,7 +168,6 @@
     --sidebar-item-fg: var(--app-fg-soft);
     --sidebar-item-active-bg: var(--primitive-color-white-a-06);
     --sidebar-item-active-fg: var(--app-fg);
-    --sidebar-width: 16rem;
 }
 
 html[lang='ar'] .app-shell,

@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { SVGAttributes } from 'react';
+import { SVGAttributes, useState } from 'react';
 
 export interface NavItem {
     href: string;
@@ -155,6 +155,17 @@ interface SidebarLinkProps {
 }
 
 export function SidebarLink({ href, active, icon, children, onClick, badge, className }: SidebarLinkProps) {
+    // The icon-only rail (768–1024px) hides the visible label with CSS; keep
+    // the link named for assistive tech there, but only there — outside the
+    // rail the visible text is the accessible name, and extra aria-labels
+    // would shadow form-field label queries.
+    const [railActive] = useState(() => {
+        if (typeof window === 'undefined') {
+            return false;
+        }
+        return window.matchMedia('(min-width: 768px) and (max-width: 1023.98px)').matches;
+    });
+
     return (
         <Link
             href={href}
@@ -165,6 +176,9 @@ export function SidebarLink({ href, active, icon, children, onClick, badge, clas
                     : 'text-white/55 hover:bg-white/5 hover:text-white'
             }`}
             aria-current={active ? 'page' : undefined}
+            aria-label={
+                railActive && typeof children === 'string' ? children : undefined
+            }
         >
             <Icon
                 name={icon}
@@ -172,14 +186,14 @@ export function SidebarLink({ href, active, icon, children, onClick, badge, clas
                     active ? 'text-[var(--app-accent)]' : 'text-white/40 group-hover:text-white/70'
                 }`}
             />
-            <span className="truncate">{children}</span>
+            <span className="sidebar-label truncate">{children}</span>
             {badge !== undefined && badge > 0 ? (
-                <span className="ms-auto flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-[var(--app-danger)] px-1.5 text-[10px] font-bold text-white">
+                <span className="sidebar-badge ms-auto flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-[var(--app-danger-strong)] px-1.5 text-[10px] font-bold text-white">
                     {badge > 99 ? '99+' : badge}
                 </span>
             ) : (
                 active && (
-                    <span className="ms-auto h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--app-accent)]" />
+                    <span className="sidebar-active-dot ms-auto h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--app-accent)]" />
                 )
             )}
         </Link>
